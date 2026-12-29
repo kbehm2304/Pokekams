@@ -465,7 +465,8 @@ export default function App() {
   const [leagueSort, setLeagueSort] = useState('speed');
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
-
+  const [expandedDexId, setExpandedDexId] = useState(null);
+  
   const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
   const [expandedMove, setExpandedMove] = useState(null);
@@ -1076,6 +1077,7 @@ export default function App() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredDex.slice(0, 60).map((p) => {
                 const isOwned = ownedSet.has(p.boxKey);
+                const open = expandedDexId === p.id;
                 return (
                   <div
                     key={p.id}
@@ -1083,7 +1085,11 @@ export default function App() {
                       padding: 14,
                       borderRadius: 14,
                       background: '#111827',
-                      border: isOwned ? '1px solid #10b981' : '1px solid #1e293b',
+                      border: open
+                        ? '1px solid #06b6d4'
+                        : isOwned
+                        ? '1px solid #10b981'
+                        : '1px solid #1e293b',
                     }}
                   >
                     <div
@@ -1133,24 +1139,44 @@ export default function App() {
                           </div>
                         </div>
                       </button>
-                      {isOwned && (
-                        <span
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {isOwned && (
+                          <span
+                            style={{
+                              fontSize: 11,
+                              padding: '3px 8px',
+                              borderRadius: 999,
+                              background: '#064e3b',
+                              color: '#6ee7b7',
+                            }}
+                          >
+                            Possédé
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setExpandedDexId(open ? null : p.id)}
+                          aria-label={open ? 'Replier les détails' : 'Déplier les détails'}
                           style={{
-                            fontSize: 11,
-                            padding: '3px 8px',
-                            borderRadius: 999,
-                            background: '#064e3b',
-                            color: '#6ee7b7',
+                            background: 'none',
+                            border: 'none',
+                            color: '#94a3b8',
+                            cursor: 'pointer',
+                            padding: 4,
+                            display: 'flex',
+                            alignItems: 'center',
                           }}
                         >
-                          Possédé
-                        </span>
-                      )}
+                          {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} />}
+                        </button>
+                      </div>
                     </div>
 
-                    <PokemonDetails pokemon={p} data={data} />
+                    {open && <PokemonDetails pokemon={p} data={data} />}
                   </div>
                 );
+
               })}
             </div>
           </section>
