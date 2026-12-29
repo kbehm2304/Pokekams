@@ -1,0 +1,1034 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Swords,
+  Shield,
+  Zap,
+  RefreshCw,
+  Search,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Filter,
+  Sparkles,
+} from 'lucide-react';
+
+const ALL_TYPES = [
+  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy',
+];
+
+const TYPE_FR = {
+  Normal: 'Normal', Fire: 'Feu', Water: 'Eau', Electric: 'Électrik',
+  Grass: 'Plante', Ice: 'Glace', Fighting: 'Combat', Poison: 'Poison',
+  Ground: 'Sol', Flying: 'Vol', Psychic: 'Psy', Bug: 'Insecte',
+  Rock: 'Roche', Ghost: 'Spectre', Dragon: 'Dragon', Dark: 'Ténèbres',
+  Steel: 'Acier', Fairy: 'Fée',
+};
+
+const TYPE_COLORS = {
+  Normal: '#9ca3af', Fire: '#f97316', Water: '#3b82f6', Electric: '#eab308',
+  Grass: '#22c55e', Ice: '#06b6d4', Fighting: '#ef4444', Poison: '#a855f7',
+  Ground: '#d97706', Flying: '#818cf8', Psychic: '#ec4899', Bug: '#84cc16',
+  Rock: '#b45309', Ghost: '#6366f1', Dragon: '#7c3aed', Dark: '#475569',
+  Steel: '#64748b', Fairy: '#f472b6',
+};
+
+const TYPE_CHART = {
+  Normal: { weak: ['Fighting'], resist: [], immune: ['Ghost'] },
+  Fire: { weak: ['Water', 'Ground', 'Rock'], resist: ['Fire', 'Grass', 'Ice', 'Bug', 'Steel', 'Fairy'], immune: [] },
+  Water: { weak: ['Electric', 'Grass'], resist: ['Fire', 'Water', 'Ice', 'Steel'], immune: [] },
+  Electric: { weak: ['Ground'], resist: ['Electric', 'Flying', 'Steel'], immune: [] },
+  Grass: { weak: ['Fire', 'Ice', 'Poison', 'Flying', 'Bug'], resist: ['Water', 'Electric', 'Grass', 'Ground'], immune: [] },
+  Ice: { weak: ['Fire', 'Fighting', 'Rock', 'Steel'], resist: ['Ice'], immune: [] },
+  Fighting: { weak: ['Flying', 'Psychic', 'Fairy'], resist: ['Bug', 'Rock', 'Dark'], immune: [] },
+  Poison: { weak: ['Ground', 'Psychic'], resist: ['Grass', 'Fighting', 'Poison', 'Bug', 'Fairy'], immune: [] },
+  Ground: { weak: ['Water', 'Grass', 'Ice'], resist: ['Poison', 'Rock'], immune: ['Electric'] },
+  Flying: { weak: ['Electric', 'Ice', 'Rock'], resist: ['Grass', 'Fighting', 'Bug'], immune: ['Ground'] },
+  Psychic: { weak: ['Bug', 'Ghost', 'Dark'], resist: ['Fighting', 'Psychic'], immune: [] },
+  Bug: { weak: ['Fire', 'Flying', 'Rock'], resist: ['Grass', 'Fighting', 'Ground'], immune: [] },
+  Rock: { weak: ['Water', 'Grass', 'Fighting', 'Ground', 'Steel'], resist: ['Normal', 'Fire', 'Poison', 'Flying'], immune: [] },
+  Ghost: { weak: ['Ghost', 'Dark'], resist: ['Poison', 'Bug'], immune: ['Normal', 'Fighting'] },
+  Dragon: { weak: ['Ice', 'Dragon', 'Fairy'], resist: ['Fire', 'Water', 'Electric', 'Grass'], immune: [] },
+  Dark: { weak: ['Fighting', 'Bug', 'Fairy'], resist: ['Ghost', 'Dark'], immune: ['Psychic'] },
+  Steel: { weak: ['Fire', 'Fighting', 'Ground'], resist: ['Normal', 'Grass', 'Ice', 'Flying', 'Psychic', 'Bug', 'Rock', 'Dragon', 'Steel', 'Fairy'], immune: ['Poison'] },
+  Fairy: { weak: ['Poison', 'Steel'], resist: ['Fighting', 'Bug', 'Dark'], immune: ['Dragon'] },
+};
+
+function getDefenseMultipliers(types = []) {
+  const mults = {};
+  for (const atk of ALL_TYPES) {
+    let m = 1;
+    for (const def of types) {
+      const entry = TYPE_CHART[def];
+      if (!entry) continue;
+      if (entry.weak.includes(atk)) m *= 1.6;
+      else if (entry.resist.includes(atk)) m *= 0.625;
+      else if (entry.immune.includes(atk)) m *= 0.390625;
+    }
+    if (Math.abs(m - 1) > 0.01) mults[atk] = Number(m.toFixed(3));
+  }
+  const weak = Object.entries(mults)
+    .filter(([, v]) => v > 1.05)
+    .sort((a, b) => b[1] - a[1]);
+  const resist = Object.entries(mults)
+    .filter(([, v]) => v < 0.95)
+    .sort((a, b) => a[1] - b[1]);
+  return { weak, resist };
+}
+
+// Normalise la structure de pogo-data.json générée par scripts/fetch-pogo.mjs
+function normalizePoGoData(raw) {
+  if (!raw || !Array.isArray(raw.types)) return null;
+
+  const fastMap = new Map();
+  for (const m of raw.fastPvp || []) {
+    fastMap.set(m.name, {
+      name: m.name,
+      type: m.type,
+      power: Number(m.power) || 0,
+      energy: Number(m.energy_delta) || 0,
+      turns: Math.max(1, Number(m.turn_duration) || 1),
+      dpt: Number(((m.power || 0) / Math.max(1, m.turn_duration || 1)).toFixed(2)),
+      ept: Number(((m.energy_delta || 0) / Math.max(1, m.turn_duration || 1)).toFixed(2)),
+    });
+  }
+
+  const chargedMap = new Map();
+  for (const m of raw.chargedPvp || []) {
+    const energy = Math.abs(Number(m.energy_delta) || 0);
+    const power = Number(m.power) || 0;
+    chargedMap.set(m.name, {
+      name: m.name,
+      type: m.type,
+      power,
+      energy,
+      dpe: energy > 0 ? Number((power / energy).toFixed(2)) : 0,
+    });
+  }
+
+  const movesetsByKey = new Map();
+  for (const entry of raw.movesets || []) {
+    const key = `${entry.pokemon_name}__${entry.form || 'Normal'}`;
+    movesetsByKey.set(key, {
+      fast: entry.fast_moves || [],
+      charged: entry.charged_moves || [],
+    });
+    if (!movesetsByKey.has(entry.pokemon_name)) {
+      movesetsByKey.set(entry.pokemon_name, {
+        fast: entry.fast_moves || [],
+        charged: entry.charged_moves || [],
+      });
+    }
+  }
+
+  const seen = new Set();
+  const pokemons = [];
+  for (const t of raw.types) {
+    const form = t.form && t.form !== 'Normal' ? t.form : '';
+    const id = form ? `${t.pokemon_name} (${form})` : t.pokemon_name;
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const ms =
+      movesetsByKey.get(`${t.pokemon_name}__${t.form || 'Normal'}`) ||
+      movesetsByKey.get(t.pokemon_name) ||
+      { fast: [], charged: [] };
+
+    pokemons.push({
+      id,
+      dex: t.pokemon_id || 0,
+      name: id,
+      types: Array.isArray(t.type) ? t.type : [],
+      fastMoves: ms.fast.filter((n) => fastMap.has(n)),
+      chargedMoves: ms.charged.filter((n) => chargedMap.has(n)),
+    });
+  }
+
+  pokemons.sort((a, b) => a.dex - b.dex || a.name.localeCompare(b.name));
+
+  return {
+    updatedAt: raw.updatedAt || null,
+    pokemons,
+    fastMoves: Array.from(fastMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
+    chargedMoves: Array.from(chargedMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
+    fastMap,
+    chargedMap,
+  };
+}
+
+function TypeBadge({ type, extra }) {
+  const color = TYPE_COLORS[type] || '#64748b';
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-white"
+      style={{ backgroundColor: `${color}33`, border: `1px solid ${color}88` }}
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+      {TYPE_FR[type] || type}
+      {extra ? <span className="opacity-80">{extra}</span> : null}
+    </span>
+  );
+}
+
+const STORAGE_OWNED_KEY = 'pokesim_owned_v1';
+const STORAGE_DATA_KEY = 'pokesim_pogo_cache_v1';
+
+export default function App() {
+  const [tab, setTab] = useState('league');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [data, setData] = useState(null);
+
+  const [owned, setOwned] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_OWNED_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Filtres Box / Pokédex
+  const [boxSearch, setBoxSearch] = useState('');
+  const [boxType, setBoxType] = useState('ALL');
+  const [onlyOwned, setOnlyOwned] = useState(false);
+
+  // Filtres Ligue
+  const [leagueTypes, setLeagueTypes] = useState([]);
+  const [leagueSort, setLeagueSort] = useState('speed'); // 'speed' | 'dpt' | 'dpe'
+  const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
+
+  // Filtres Attaques
+  const [moveKind, setMoveKind] = useState('fast'); // 'fast' | 'charged'
+  const [moveSearch, setMoveSearch] = useState('');
+  const [expandedMove, setExpandedMove] = useState(null);
+  const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
+
+  const ownedSet = useMemo(() => new Set(owned), [owned]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_OWNED_KEY, JSON.stringify(owned));
+    } catch {}
+  }, [owned]);
+
+  async function loadData(force = false) {
+    setLoading(true);
+    setError('');
+    try {
+      if (!force) {
+        const cached = localStorage.getItem(STORAGE_DATA_KEY);
+        if (cached) {
+          const parsed = normalizePoGoData(JSON.parse(cached));
+          if (parsed && parsed.pokemons.length > 0) {
+            setData(parsed);
+            setLoading(false);
+          }
+        }
+      }
+
+      const res = await fetch(`./pogo-data.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} en chargeant pogo-data.json`);
+      const raw = await res.json();
+      const parsed = normalizePoGoData(raw);
+      if (!parsed || parsed.pokemons.length === 0) {
+        throw new Error('Fichier pogo-data.json vide ou invalide');
+      }
+      setData(parsed);
+      try {
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(raw));
+      } catch {}
+    } catch (err) {
+      if (!data) {
+        setError(
+          `Impossible de charger la base complète (${err.message}). Vérifie que la GitHub Action a bien tourné.`
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData(false);
+  }, []);
+
+  function toggleOwned(id) {
+    setOwned((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function toggleLeagueType(t) {
+    setLeagueTypes((prev) =>
+      prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
+    );
+  }
+
+  // Liste filtrée de la Box / Pokédex
+  const filteredBox = useMemo(() => {
+    if (!data) return [];
+    const q = boxSearch.trim().toLowerCase();
+    return data.pokemons.filter((p) => {
+      if (onlyOwned && !ownedSet.has(p.id)) return false;
+      if (boxType !== 'ALL' && !p.types.includes(boxType)) return false;
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [data, boxSearch, boxType, onlyOwned, ownedSet]);
+
+  // Liste pour le Configurateur de Ligue
+  const leagueResults = useMemo(() => {
+    if (!data) return [];
+    const list = data.pokemons
+      .filter((p) => {
+        if (leagueOwnedOnly && !ownedSet.has(p.id)) return false;
+        if (leagueTypes.length > 0 && !p.types.some((t) => leagueTypes.includes(t))) {
+          return false;
+        }
+        return true;
+      })
+      .map((p) => {
+        const fastObjects = p.fastMoves.map((n) => data.fastMap.get(n)).filter(Boolean);
+        const chargedObjects = p.chargedMoves.map((n) => data.chargedMap.get(n)).filter(Boolean);
+
+        const bestFastEpt = fastObjects.reduce(
+          (best, m) => (!best || m.ept > best.ept ? m : best),
+          null
+        );
+        const bestFastDpt = fastObjects.reduce(
+          (best, m) => (!best || m.dpt > best.dpt ? m : best),
+          null
+        );
+        const cheapestCharged = chargedObjects.reduce(
+          (best, m) => (!best || (m.energy > 0 && m.energy < best.energy) ? m : best),
+          null
+        );
+        const bestDpeCharged = chargedObjects.reduce(
+          (best, m) => (!best || m.dpe > best.dpe ? m : best),
+          null
+        );
+
+        let turnsToCharge = Infinity;
+        if (bestFastEpt && bestFastEpt.energy > 0 && cheapestCharged && cheapestCharged.energy > 0) {
+          const fastCount = Math.ceil(cheapestCharged.energy / bestFastEpt.energy);
+          turnsToCharge = fastCount * bestFastEpt.turns;
+        }
+
+        return {
+          ...p,
+          bestFastEpt,
+          bestFastDpt,
+          cheapestCharged,
+          bestDpeCharged,
+          turnsToCharge,
+        };
+      });
+
+    list.sort((a, b) => {
+      if (leagueSort === 'speed') return a.turnsToCharge - b.turnsToCharge;
+      if (leagueSort === 'dpt') return (b.bestFastDpt?.dpt || 0) - (a.bestFastDpt?.dpt || 0);
+      return (b.bestDpeCharged?.dpe || 0) - (a.bestDpeCharged?.dpe || 0);
+    });
+
+    return list;
+  }, [data, leagueOwnedOnly, leagueTypes, leagueSort, ownedSet]);
+
+  // Liste des attaques
+  const filteredMoves = useMemo(() => {
+    if (!data) return [];
+    const base = moveKind === 'fast' ? data.fastMoves : data.chargedMoves;
+    const q = moveSearch.trim().toLowerCase();
+    return base.filter((m) => !q || m.name.toLowerCase().includes(q));
+  }, [data, moveKind, moveSearch]);
+
+  // Pokémon capables d'apprendre une attaque donnée
+  const learnersByMove = useMemo(() => {
+    if (!data || !expandedMove) return [];
+    return data.pokemons.filter((p) => {
+      const hasMove =
+        moveKind === 'fast'
+          ? p.fastMoves.includes(expandedMove)
+          : p.chargedMoves.includes(expandedMove);
+      if (!hasMove) return false;
+      if (moveShowOwnedOnly && !ownedSet.has(p.id)) return false;
+      return true;
+    });
+  }, [data, expandedMove, moveKind, moveShowOwnedOnly, ownedSet]);
+
+  const updatedLabel = data?.updatedAt
+    ? new Date(data.updatedAt).toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : 'En attente';
+
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        background: '#0b1120',
+        color: '#f1f5f9',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        padding: '16px',
+      }}
+    >
+      <div style={{ maxWidth: 960, margin: '0 auto' }}>
+        {/* Header */}
+        <header
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginBottom: 16,
+            padding: 16,
+            borderRadius: 16,
+            background: '#111827',
+            border: '1px solid #1e293b',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Swords size={22} color="#fff" />
+            </div>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>PokéSim PvP</h1>
+              <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                {data
+                  ? `${data.pokemons.length} Pokémon • ${
+                      data.fastMoves.length + data.chargedMoves.length
+                    } attaques • MàJ ${updatedLabel}`
+                  : 'Chargement de la base PoGoAPI…'}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => loadData(true)}
+            disabled={loading}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid #334155',
+              background: '#1e293b',
+              color: '#e2e8f0',
+              cursor: 'pointer',
+              fontSize: 13,
+            }}
+          >
+            <RefreshCw size={15} />
+            {loading ? 'Synchro…' : 'Synchroniser'}
+          </button>
+        </header>
+
+        {error ? (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 12,
+              borderRadius: 12,
+              background: '#450a0a',
+              border: '1px solid #b91c1c',
+              color: '#fecaca',
+              fontSize: 13,
+            }}
+          >
+            {error}
+          </div>
+        ) : null}
+
+        {/* Navigation */}
+        <nav
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 8,
+            marginBottom: 16,
+          }}
+        >
+          {[
+            { id: 'league', label: 'Ligue & Tri', icon: Filter },
+            { id: 'box', label: `Ma Box (${owned.length})`, icon: Shield },
+            { id: 'moves', label: 'Attaques PvP', icon: Zap },
+          ].map(({ id, label, icon: Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  padding: '10px 8px',
+                  borderRadius: 12,
+                  border: active ? '1px solid #06b6d4' : '1px solid #1e293b',
+                  background: active ? '#083344' : '#111827',
+                  color: active ? '#67e8f9' : '#cbd5e1',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ONGLET 1 : CONFIGURATEUR DE LIGUE */}
+        {tab === 'league' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                background: '#111827',
+                border: '1px solid #1e293b',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 10,
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <strong style={{ fontSize: 14 }}>Types autorisés dans la ligue</strong>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                    <input
+                      type="checkbox"
+                      checked={leagueOwnedOnly}
+                      onChange={(e) => setLeagueOwnedOnly(e.target.checked)}
+                    />
+                    Ma Box uniquement
+                  </label>
+                  {leagueTypes.length > 0 && (
+                    <button
+                      onClick={() => setLeagueTypes([])}
+                      style={{
+                        fontSize: 12,
+                        color: '#67e8f9',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Tout effacer
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {ALL_TYPES.map((t) => {
+                  const selected = leagueTypes.includes(t);
+                  const color = TYPE_COLORS[t];
+                  return (
+                    <button
+                      key={t}
+                      onClick={() => toggleLeagueType(t)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        border: selected ? `1px solid ${color}` : '1px solid #334155',
+                        background: selected ? `${color}44` : '#0f172a',
+                        color: selected ? '#fff' : '#94a3b8',
+                        fontWeight: selected ? 600 : 400,
+                      }}
+                    >
+                      {TYPE_FR[t]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <span style={{ fontSize: 12, color: '#94a3b8' }}>Trier par :</span>
+                {[
+                  { id: 'speed', label: 'Vitesse de chargement' },
+                  { id: 'dpt', label: 'Dégâts / tour (DPT)' },
+                  { id: 'dpe', label: 'Efficacité chargée (DPE)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setLeagueSort(opt.id)}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      cursor: 'pointer',
+                      border: leagueSort === opt.id ? '1px solid #06b6d4' : '1px solid #334155',
+                      background: leagueSort === opt.id ? '#083344' : '#0f172a',
+                      color: leagueSort === opt.id ? '#67e8f9' : '#cbd5e1',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ fontSize: 13, color: '#94a3b8' }}>
+              {leagueResults.length} Pokémon correspondant{leagueResults.length > 1 ? 's' : ''}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {leagueResults.slice(0, 60).map((p) => (
+                <div
+                  key={p.id}
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    background: '#111827',
+                    border: '1px solid #1e293b',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>
+                        #{p.dex} {p.name}
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                        {p.types.map((t) => (
+                          <TypeBadge key={t} type={t} />
+                        ))}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
+                      {Number.isFinite(p.turnsToCharge) ? (
+                        <div>
+                          <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
+                          {(p.turnsToCharge * 0.5).toFixed(1)}s)
+                        </div>
+                      ) : (
+                        <div>—</div>
+                      )}
+                      <div style={{ color: '#94a3b8' }}>
+                        {p.bestFastEpt?.name || '—'} → {p.cheapestCharged?.name || '—'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {leagueResults.length === 0 && (
+                <div
+                  style={{
+                    padding: 24,
+                    borderRadius: 14,
+                    background: '#111827',
+                    border: '1px dashed #334155',
+                    textAlign: 'center',
+                    color: '#94a3b8',
+                    fontSize: 13,
+                  }}
+                >
+                  Aucun Pokémon trouvé. Coche des Pokémon dans l'onglet <strong>Ma Box</strong> ou
+                  élargis les types autorisés.
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ONGLET 2 : MA BOX / POKÉDEX */}
+        {tab === 'box' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                background: '#111827',
+                border: '1px solid #1e293b',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ position: 'relative' }}>
+                <Search
+                  size={16}
+                  style={{ position: 'absolute', left: 10, top: 10, color: '#64748b' }}
+                />
+                <input
+                  value={boxSearch}
+                  onChange={(e) => setBoxSearch(e.target.value)}
+                  placeholder="Rechercher un Pokémon..."
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '8px 12px 8px 34px',
+                    borderRadius: 10,
+                    border: '1px solid #334155',
+                    background: '#0f172a',
+                    color: '#f1f5f9',
+                    fontSize: 14,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                <select
+                  value={boxType}
+                  onChange={(e) => setBoxType(e.target.value)}
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    border: '1px solid #334155',
+                    background: '#0f172a',
+                    color: '#f1f5f9',
+                    fontSize: 13,
+                  }}
+                >
+                  <option value="ALL">Tous les types</option>
+                  {ALL_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {TYPE_FR[t]}
+                    </option>
+                  ))}
+                </select>
+
+                <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={onlyOwned}
+                    onChange={(e) => setOnlyOwned(e.target.checked)}
+                  />
+                  Ma Box uniquement
+                </label>
+              </div>
+            </div>
+
+            <div style={{ fontSize: 13, color: '#94a3b8' }}>
+              Affichage des {Math.min(filteredBox.length, 60)} premiers sur {filteredBox.length}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {filteredBox.slice(0, 60).map((p) => {
+                const isOwned = ownedSet.has(p.id);
+                const { weak, resist } = getDefenseMultipliers(p.types);
+                return (
+                  <div
+                    key={p.id}
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      background: '#111827',
+                      border: isOwned ? '1px solid #10b981' : '1px solid #1e293b',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
+                    >
+                      <button
+                        onClick={() => toggleOwned(p.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          background: 'none',
+                          border: 'none',
+                          color: 'inherit',
+                          cursor: 'pointer',
+                          padding: 0,
+                          textAlign: 'left',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: 6,
+                            border: isOwned ? '1px solid #10b981' : '1px solid #475569',
+                            background: isOwned ? '#064e3b' : '#0f172a',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {isOwned && <Check size={15} color="#34d399" />}
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 15 }}>
+                            #{p.dex} {p.name}
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                            {p.types.map((t) => (
+                              <TypeBadge key={t} type={t} />
+                            ))}
+                          </div>
+                        </div>
+                      </button>
+                      {isOwned && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            padding: '3px 8px',
+                            borderRadius: 999,
+                            background: '#064e3b',
+                            color: '#6ee7b7',
+                          }}
+                        >
+                          Possédé
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: 10,
+                        borderRadius: 10,
+                        background: '#0f172a',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                        <span style={{ color: '#f87171', fontWeight: 600 }}>Faiblesses :</span>
+                        {weak.map(([t, v]) => (
+                          <TypeBadge key={t} type={t} extra={` x${v}`} />
+                        ))}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                        <span style={{ color: '#34d399', fontWeight: 600 }}>Résiste :</span>
+                        {resist.map(([t, v]) => (
+                          <TypeBadge key={t} type={t} extra={` x${v}`} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ONGLET 3 : ATTAQUES PVP */}
+        {tab === 'moves' && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                background: '#111827',
+                border: '1px solid #1e293b',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  onClick={() => {
+                    setMoveKind('fast');
+                    setExpandedMove(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    border: moveKind === 'fast' ? '1px solid #06b6d4' : '1px solid #334155',
+                    background: moveKind === 'fast' ? '#083344' : '#0f172a',
+                    color: moveKind === 'fast' ? '#67e8f9' : '#cbd5e1',
+                    fontWeight: 600,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Immédiates ({data?.fastMoves.length || 0})
+                </button>
+                <button
+                  onClick={() => {
+                    setMoveKind('charged');
+                    setExpandedMove(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    border: moveKind === 'charged' ? '1px solid #06b6d4' : '1px solid #334155',
+                    background: moveKind === 'charged' ? '#083344' : '#0f172a',
+                    color: moveKind === 'charged' ? '#67e8f9' : '#cbd5e1',
+                    fontWeight: 600,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Chargées ({data?.chargedMoves.length || 0})
+                </button>
+              </div>
+
+              <input
+                value={moveSearch}
+                onChange={(e) => setMoveSearch(e.target.value)}
+                placeholder="Rechercher une attaque..."
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                  border: '1px solid #334155',
+                  background: '#0f172a',
+                  color: '#f1f5f9',
+                  fontSize: 14,
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {filteredMoves.map((m) => {
+                const open = expandedMove === m.name;
+                return (
+                  <div
+                    key={m.name}
+                    style={{
+                      borderRadius: 12,
+                      background: '#111827',
+                      border: open ? '1px solid #06b6d4' : '1px solid #1e293b',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <button
+                      onClick={() => setExpandedMove(open ? null : m.name)}
+                      style={{
+                        width: '100%',
+                        padding: 12,
+                        background: 'none',
+                        border: 'none',
+                        color: 'inherit',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: 14 }}>{m.name}</strong>
+                          <TypeBadge type={m.type} />
+                        </div>
+                        <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                          {moveKind === 'fast'
+                            ? `Dégâts ${m.power} • Énergie +${m.energy} • ${m.turns}t • DPT ${m.dpt} • EPT ${m.ept}`
+                            : `Dégâts ${m.power} • Coût ${m.energy} Én. • DPE ${m.dpe}`}
+                        </div>
+                      </div>
+                      {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </button>
+
+                    {open && (
+                      <div
+                        style={{
+                          padding: 12,
+                          borderTop: '1px solid #1e293b',
+                          background: '#0f172a',
+                          fontSize: 13,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: 8,
+                            flexWrap: 'wrap',
+                            gap: 8,
+                          }}
+                        >
+                          <span style={{ color: '#cbd5e1' }}>
+                            Pokémon compatibles ({learnersByMove.length})
+                          </span>
+                          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <input
+                              type="checkbox"
+                              checked={moveShowOwnedOnly}
+                              onChange={(e) => setMoveShowOwnedOnly(e.target.checked)}
+                            />
+                            Dans ma Box uniquement
+                          </label>
+                        </div>
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {learnersByMove.slice(0, 60).map((p) => {
+                            const stab = p.types.includes(m.type);
+                            return (
+                              <span
+                                key={p.id}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '4px 8px',
+                                  borderRadius: 8,
+                                  background: '#1e293b',
+                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                                  fontSize: 12,
+                                }}
+                              >
+                                {p.name}
+                                {stab && <Sparkles size={12} color="#fbbf24" title="STAB" />}
+                              </span>
+                            );
+                          })}
+                          {learnersByMove.length === 0 && (
+                            <span style={{ color: '#64748b', fontSize: 12 }}>
+                              Aucun Pokémon trouvé avec ce filtre.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
