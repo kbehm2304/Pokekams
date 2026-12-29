@@ -183,16 +183,16 @@ function normalizePoGoData(raw, frNames = {}) {
 
   const movesetsByKey = new Map();
   for (const entry of raw.movesets || []) {
-    const key = `${entry.pokemon_name}__${entry.form || 'Normal'}`;
-    movesetsByKey.set(key, {
+    const info = {
       fast: entry.fast_moves || [],
       charged: entry.charged_moves || [],
-    });
+      eliteFast: entry.elite_fast_moves || [],
+      eliteCharged: entry.elite_charged_moves || [],
+    };
+    const key = `${entry.pokemon_name}__${entry.form || 'Normal'}`;
+    movesetsByKey.set(key, info);
     if (!movesetsByKey.has(entry.pokemon_name)) {
-      movesetsByKey.set(entry.pokemon_name, {
-        fast: entry.fast_moves || [],
-        charged: entry.charged_moves || [],
-      });
+      movesetsByKey.set(entry.pokemon_name, info);
     }
   }
 
@@ -210,7 +210,12 @@ function normalizePoGoData(raw, frNames = {}) {
     const ms =
       movesetsByKey.get(`${t.pokemon_name}__${t.form || 'Normal'}`) ||
       movesetsByKey.get(t.pokemon_name) ||
-      { fast: [], charged: [] };
+      { fast: [], charged: [], eliteFast: [], eliteCharged: [] };
+
+    const eliteFast = (ms.eliteFast || []).filter((n) => fastMap.has(n));
+    const eliteCharged = (ms.eliteCharged || []).filter((n) => chargedMap.has(n));
+    const fastAll = [...new Set([...ms.fast, ...eliteFast])].filter((n) => fastMap.has(n));
+    const chargedAll = [...new Set([...ms.charged, ...eliteCharged])].filter((n) => chargedMap.has(n));
 
     pokemons.push({
       id,
@@ -220,8 +225,10 @@ function normalizePoGoData(raw, frNames = {}) {
       name: formatPokemonNameFr(t.pokemon_name, form, t.pokemon_id, pokemonFrMap),
       rawName: id,
       types: Array.isArray(t.type) ? t.type : [],
-      fastMoves: ms.fast.filter((n) => fastMap.has(n)),
-      chargedMoves: ms.charged.filter((n) => chargedMap.has(n)),
+      fastMoves: fastAll,
+      chargedMoves: chargedAll,
+      eliteFastMoves: eliteFast,
+      eliteChargedMoves: eliteCharged,
     });
   }
 
@@ -268,10 +275,31 @@ function TypeBadge({ type, extra }) {
   );
 }
 
-// Bloc réutilisable : Forces / Faiblesses / Résistances + Attaques possibles
+function EliteBadge() {
+  return (
+    <span
+      title="Attaque Élite / Événement"
+      style={{
+        fontSize: 10,
+        fontWeight: 700,
+        padding: '1px 5px',
+        borderRadius: 6,
+        background: '#4c1d95',
+        border: '1px solid #a855f7',
+        color: '#e9d5ff',
+        letterSpacing: 0.2,
+      }}
+    >
+      Élite
+    </span>
+  );
+}
+
 function PokemonDetails({ pokemon, data }) {
   const { weak, resist } = getDefenseMultipliers(pokemon.types);
   const strengths = getOffenseStrengths(pokemon.types);
+  const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
+  const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
 
@@ -332,6 +360,7 @@ function PokemonDetails({ pokemon, data }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {fastObjs.map((m) => {
               const stab = pokemon.types.includes(m.type);
+              const isElite = eliteFastSet.has(m.id);
               return (
                 <span
                   key={m.id}
@@ -342,7 +371,11 @@ function PokemonDetails({ pokemon, data }) {
                     padding: '3px 8px',
                     borderRadius: 8,
                     background: '#1e293b',
-                    border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                    border: isElite
+                      ? '1px solid #a855f7'
+                      : stab
+                      ? '1px solid #f59e0b'
+                      : '1px solid #334155',
                   }}
                 >
                   {m.name}
@@ -350,6 +383,7 @@ function PokemonDetails({ pokemon, data }) {
                     ({m.dpt} DPT / {m.ept} EPT / {m.turns}t)
                   </span>
                   {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                  {isElite && <EliteBadge />}
                 </span>
               );
             })}
@@ -364,6 +398,7 @@ function PokemonDetails({ pokemon, data }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {chargedObjs.map((m) => {
               const stab = pokemon.types.includes(m.type);
+              const isElite = eliteChargedSet.has(m.id);
               return (
                 <span
                   key={m.id}
@@ -374,7 +409,11 @@ function PokemonDetails({ pokemon, data }) {
                     padding: '3px 8px',
                     borderRadius: 8,
                     background: '#1e293b',
-                    border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                    border: isElite
+                      ? '1px solid #a855f7'
+                      : stab
+                      ? '1px solid #f59e0b'
+                      : '1px solid #334155',
                   }}
                 >
                   {m.name}
@@ -382,6 +421,7 @@ function PokemonDetails({ pokemon, data }) {
                     ({m.power} dmg / {m.energy} én. / {m.dpe} DPE)
                   </span>
                   {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                  {isElite && <EliteBadge />}
                 </span>
               );
             })}
@@ -424,6 +464,7 @@ export default function App() {
   const [leagueTypes, setLeagueTypes] = useState([]);
   const [leagueSort, setLeagueSort] = useState('speed');
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
+  const [expandedLeagueId, setExpandedLeagueId] = useState(null);
 
   const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
@@ -865,57 +906,71 @@ export default function App() {
             </div>
 
             <div style={{ fontSize: 13, color: '#94a3b8' }}>
-              {leagueResults.length} Pokémon correspondant{leagueResults.length > 1 ? 's' : ''}
+              {leagueResults.length} Pokémon correspondant{leagueResults.length > 1 ? 's' : ''} (clique pour déplier les détails)
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {leagueResults.slice(0, 60).map((p) => (
-                <div
-                  key={p.id}
-                  style={{
-                    padding: 14,
-                    borderRadius: 14,
-                    background: '#111827',
-                    border: '1px solid #1e293b',
-                  }}
-                >
+              {leagueResults.slice(0, 60).map((p) => {
+                const open = expandedLeagueId === p.id;
+                return (
                   <div
+                    key={p.id}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
-                      flexWrap: 'wrap',
+                      padding: 14,
+                      borderRadius: 14,
+                      background: '#111827',
+                      border: open ? '1px solid #06b6d4' : '1px solid #1e293b',
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 15 }}>
-                        #{p.dex} {p.name}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                        {p.types.map((t) => (
-                          <TypeBadge key={t} type={t} />
-                        ))}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
-                      {Number.isFinite(p.turnsToCharge) ? (
-                        <div>
-                          <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
-                          {(p.turnsToCharge * 0.5).toFixed(1)}s)
+                    <button
+                      onClick={() => setExpandedLeagueId(open ? null : p.id)}
+                      style={{
+                        width: '100%',
+                        background: 'none',
+                        border: 'none',
+                        color: 'inherit',
+                        cursor: 'pointer',
+                        padding: 0,
+                        textAlign: 'left',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 15 }}>
+                          #{p.dex} {p.name}
                         </div>
-                      ) : (
-                        <div>—</div>
-                      )}
-                      <div style={{ color: '#94a3b8' }}>
-                        {p.bestFastEpt?.name || '—'} → {p.cheapestCharged?.name || '—'}
+                        <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                          {p.types.map((t) => (
+                            <TypeBadge key={t} type={t} />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
+                          {Number.isFinite(p.turnsToCharge) ? (
+                            <div>
+                              <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
+                              {(p.turnsToCharge * 0.5).toFixed(1)}s)
+                            </div>
+                          ) : (
+                            <div>—</div>
+                          )}
+                          <div style={{ color: '#94a3b8' }}>
+                            {p.bestFastEpt?.name || '—'} → {p.cheapestCharged?.name || '—'}
+                          </div>
+                        </div>
+                        {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} color="#94a3b8" />}
+                      </div>
+                    </button>
 
-                  <PokemonDetails pokemon={p} data={data} />
-                </div>
-              ))}
+                    {open && <PokemonDetails pokemon={p} data={data} />}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
@@ -1219,6 +1274,10 @@ export default function App() {
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {learnersByMove.slice(0, 60).map((p) => {
                             const stab = p.types.includes(m.type);
+                            const isElite =
+                              moveKind === 'fast'
+                                ? (p.eliteFastMoves || []).includes(m.id)
+                                : (p.eliteChargedMoves || []).includes(m.id);
                             return (
                               <span
                                 key={p.id}
@@ -1229,12 +1288,17 @@ export default function App() {
                                   padding: '4px 8px',
                                   borderRadius: 8,
                                   background: '#1e293b',
-                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                                  border: isElite
+                                    ? '1px solid #a855f7'
+                                    : stab
+                                    ? '1px solid #f59e0b'
+                                    : '1px solid #334155',
                                   fontSize: 12,
                                 }}
                               >
                                 {p.name}
                                 {stab && <Sparkles size={12} color="#fbbf24" title="STAB" />}
+                                {isElite && <EliteBadge />}
                               </span>
                             );
                           })}
