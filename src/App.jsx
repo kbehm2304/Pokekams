@@ -271,13 +271,12 @@ export default function App() {
     }
   });
 
-  // Filtres de formes (costumes masqués par défaut)
   const [showCostumes, setShowCostumes] = useState(false);
   const [showShadowPurified, setShowShadowPurified] = useState(true);
   const [showMega, setShowMega] = useState(true);
 
-  const [boxSearch, setBoxSearch] = useState('');
-  const [boxType, setBoxType] = useState('ALL');
+  const [dexSearch, setDexSearch] = useState('');
+  const [dexType, setDexType] = useState('ALL');
   const [onlyOwned, setOnlyOwned] = useState(false);
 
   const [leagueTypes, setLeagueTypes] = useState([]);
@@ -373,15 +372,15 @@ export default function App() {
     );
   }
 
-  const filteredBox = useMemo(() => {
-    const q = boxSearch.trim().toLowerCase();
+  const filteredDex = useMemo(() => {
+    const q = dexSearch.trim().toLowerCase();
     return visiblePokemons.filter((p) => {
       if (onlyOwned && !ownedSet.has(p.boxKey)) return false;
-      if (boxType !== 'ALL' && !p.types.includes(boxType)) return false;
+      if (dexType !== 'ALL' && !p.types.includes(dexType)) return false;
       if (q && !p.name.toLowerCase().includes(q) && !p.rawName.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [visiblePokemons, boxSearch, boxType, onlyOwned, ownedSet]);
+  }, [visiblePokemons, dexSearch, dexType, onlyOwned, ownedSet]);
 
   const leagueResults = useMemo(() => {
     if (!data) return [];
@@ -553,7 +552,7 @@ export default function App() {
         >
           {[
             { id: 'league', label: 'Ligue & Tri', icon: Filter },
-            { id: 'box', label: `Ma Box (${owned.length})`, icon: Shield },
+            { id: 'pokedex', label: `Mon Pokédex (${owned.length})`, icon: Shield },
             { id: 'moves', label: 'Attaques PvP', icon: Zap },
           ].map(({ id, label, icon: Icon }) => {
             const active = tab === id;
@@ -583,7 +582,6 @@ export default function App() {
           })}
         </nav>
 
-        {/* Barre de filtres de formes */}
         <div
           style={{
             display: 'flex',
@@ -654,7 +652,7 @@ export default function App() {
                       checked={leagueOwnedOnly}
                       onChange={(e) => setLeagueOwnedOnly(e.target.checked)}
                     />
-                    Ma Box uniquement
+                    Mon Pokédex uniquement
                   </label>
                   {leagueTypes.length > 0 && (
                     <button
@@ -778,7 +776,7 @@ export default function App() {
           </section>
         )}
 
-        {tab === 'box' && (
+        {tab === 'pokedex' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
               style={{
@@ -797,9 +795,9 @@ export default function App() {
                   style={{ position: 'absolute', left: 10, top: 10, color: '#64748b' }}
                 />
                 <input
-                  value={boxSearch}
-                  onChange={(e) => setBoxSearch(e.target.value)}
-                  placeholder="Rechercher un Pokémon (FR ou EN)..."
+                  value={dexSearch}
+                  onChange={(e) => setDexSearch(e.target.value)}
+                  placeholder="Rechercher dans ton Pokédex (FR ou EN)..."
                   style={{
                     width: '100%',
                     boxSizing: 'border-box',
@@ -815,8 +813,8 @@ export default function App() {
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                 <select
-                  value={boxType}
-                  onChange={(e) => setBoxType(e.target.value)}
+                  value={dexType}
+                  onChange={(e) => setDexType(e.target.value)}
                   style={{
                     padding: '7px 10px',
                     borderRadius: 8,
@@ -840,16 +838,19 @@ export default function App() {
                     checked={onlyOwned}
                     onChange={(e) => setOnlyOwned(e.target.checked)}
                   />
-                  Ma Box uniquement
+                  Cochés uniquement
                 </label>
               </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {filteredBox.slice(0, 60).map((p) => {
+              {filteredDex.slice(0, 60).map((p) => {
                 const isOwned = ownedSet.has(p.boxKey);
                 const { weak, resist } = getDefenseMultipliers(p.types);
                 const strengths = getOffenseStrengths(p.types);
+                const fastObjs = p.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
+                const chargedObjs = p.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
+
                 return (
                   <div
                     key={p.id}
@@ -955,6 +956,88 @@ export default function App() {
                         {resist.map(([t, v]) => (
                           <TypeBadge key={t} type={t} extra={` x${v}`} />
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Attaques possibles */}
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: 10,
+                        borderRadius: 10,
+                        background: '#0f172a',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div>
+                        <div style={{ color: '#67e8f9', fontWeight: 600, marginBottom: 4 }}>
+                          Attaques immédiates possibles ({fastObjs.length})
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {fastObjs.map((m) => {
+                            const stab = p.types.includes(m.type);
+                            return (
+                              <span
+                                key={m.id}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '3px 8px',
+                                  borderRadius: 8,
+                                  background: '#1e293b',
+                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                                }}
+                              >
+                                {m.name}
+                                <span style={{ color: '#94a3b8' }}>
+                                  ({m.dpt} DPT / {m.ept} EPT / {m.turns}t)
+                                </span>
+                                {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                              </span>
+                            );
+                          })}
+                          {fastObjs.length === 0 && (
+                            <span style={{ color: '#64748b' }}>Aucune</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div style={{ color: '#c084fc', fontWeight: 600, marginBottom: 4 }}>
+                          Attaques chargées possibles ({chargedObjs.length})
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {chargedObjs.map((m) => {
+                            const stab = p.types.includes(m.type);
+                            return (
+                              <span
+                                key={m.id}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '3px 8px',
+                                  borderRadius: 8,
+                                  background: '#1e293b',
+                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                                }}
+                              >
+                                {m.name}
+                                <span style={{ color: '#94a3b8' }}>
+                                  ({m.power} dmg / {m.energy} én. / {m.dpe} DPE)
+                                </span>
+                                {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                              </span>
+                            );
+                          })}
+                          {chargedObjs.length === 0 && (
+                            <span style={{ color: '#64748b' }}>Aucune</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1106,7 +1189,7 @@ export default function App() {
                               checked={moveShowOwnedOnly}
                               onChange={(e) => setMoveShowOwnedOnly(e.target.checked)}
                             />
-                            Dans ma Box uniquement
+                            Dans mon Pokédex uniquement
                           </label>
                         </div>
 
