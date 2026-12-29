@@ -951,18 +951,49 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
-                          {Number.isFinite(p.turnsToCharge) ? (
-                            <div>
-                              <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
-                              {(p.turnsToCharge * 0.5).toFixed(1)}s)
-                            </div>
-                          ) : (
-                            <div>—</div>
+                          {leagueSort === 'speed' && (
+                            <>
+                              {Number.isFinite(p.turnsToCharge) ? (
+                                <div>
+                                  <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
+                                  {(p.turnsToCharge * 0.5).toFixed(1)}s)
+                                </div>
+                              ) : (
+                                <div>—</div>
+                              )}
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.bestFastEpt?.name || '—'} → {p.cheapestCharged?.name || '—'}
+                              </div>
+                            </>
                           )}
-                          <div style={{ color: '#94a3b8' }}>
-                            {p.bestFastEpt?.name || '—'} → {p.cheapestCharged?.name || '—'}
-                          </div>
+                        
+                          {leagueSort === 'dpt' && (
+                            <>
+                              <div>
+                                <strong style={{ color: '#f87171' }}>
+                                  {p.bestFastDpt ? `${p.bestFastDpt.dpt} DPT` : '—'}
+                                </strong>
+                              </div>
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.bestFastDpt?.name || '—'}
+                              </div>
+                            </>
+                          )}
+                        
+                          {leagueSort === 'dpe' && (
+                            <>
+                              <div>
+                                <strong style={{ color: '#c084fc' }}>
+                                  {p.bestDpeCharged ? `${p.bestDpeCharged.dpe} DPE` : '—'}
+                                </strong>
+                              </div>
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.bestDpeCharged?.name || '—'}
+                              </div>
+                            </>
+                          )}
                         </div>
+
                         {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} color="#94a3b8" />}
                       </div>
                     </button>
