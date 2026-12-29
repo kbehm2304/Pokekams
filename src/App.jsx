@@ -50,6 +50,26 @@ const FORM_FR = {
   MEGA: 'Méga-',
 };
 
+const COSTUME_TOKENS = [
+  'COSTUME', 'EVENT', 'PARTY', 'HAT', 'SCARF', 'CROWN', 'HOLIDAY',
+  'SPRING', 'SUMMER', 'WINTER', 'FALL', 'AUTUMN', 'TOUR', 'GO_FEST',
+  'FRAGMENT', 'ARMORED', 'FESTIVAL', 'NEW_YEAR', 'ANNIVERSARY',
+  'CAP', 'VISOR', 'SUNGLASSES', 'FLOWER', 'HALLOWEEN', 'CHRISTMAS',
+  'LUNAR', 'DETECTIVE', 'FASHION', 'POP_STAR', 'ROCK_STAR', 'COACHELLA',
+];
+
+function classifyForm(rawForm) {
+  const f = String(rawForm || '').trim().toUpperCase();
+  if (!f || f === 'NORMAL') return { kind: 'normal', canonical: 'NORMAL' };
+  if (f.includes('MEGA')) return { kind: 'mega', canonical: 'MEGA' };
+  if (f.includes('SHADOW')) return { kind: 'shadow', canonical: 'SHADOW' };
+  if (f.includes('PURIFIED')) return { kind: 'purified', canonical: 'PURIFIED' };
+  if (COSTUME_TOKENS.some((tok) => f.includes(tok))) {
+    return { kind: 'costume', canonical: f };
+  }
+  return { kind: 'regional', canonical: f };
+}
+
 const TYPE_CHART = {
   Normal: { weak: ['Fighting'], resist: [], immune: ['Ghost'] },
   Fire: { weak: ['Water', 'Ground', 'Rock'], resist: ['Fire', 'Grass', 'Ice', 'Bug', 'Steel', 'Fairy'], immune: [] },
@@ -80,11 +100,12 @@ function toSlug(name) {
 
 function formatPokemonNameFr(rawName, rawForm, dexId, pokemonFrMap) {
   const baseFr = pokemonFrMap?.[String(dexId)] || rawName;
-  const form = (rawForm || '').toUpperCase();
-  if (!form || form === 'NORMAL') return baseFr;
-  if (form === 'MEGA') return `Méga-${baseFr}`;
-  if (form === 'SHADOW') return `${baseFr} (Obscur)`;
-  const formLabel = FORM_FR[form] || rawForm;
+  const { kind, canonical } = classifyForm(rawForm);
+  if (kind === 'normal') return baseFr;
+  if (kind === 'mega') return `Méga-${baseFr}`;
+  if (kind === 'shadow') return `${baseFr} (Obscur)`;
+  if (kind === 'purified') return `${baseFr} (Purifié)`;
+  const formLabel = FORM_FR[canonical] || rawForm;
   return `${baseFr} (${formLabel})`;
 }
 
@@ -183,6 +204,9 @@ function normalizePoGoData(raw, frNames = {}) {
     if (seen.has(id)) continue;
     seen.add(id);
 
+    const { kind, canonical } = classifyForm(form);
+    const boxKey = `${t.pokemon_id || 0}__${kind === 'costume' ? 'NORMAL' : canonical}`;
+
     const ms =
       movesetsByKey.get(`${t.pokemon_name}__${t.form || 'Normal'}`) ||
       movesetsByKey.get(t.pokemon_name) ||
@@ -190,6 +214,8 @@ function normalizePoGoData(raw, frNames = {}) {
 
     pokemons.push({
       id,
+      boxKey,
+      formKind: kind,
       dex: t.pokemon_id || 0,
       name: formatPokemonNameFr(t.pokemon_name, form, t.pokemon_id, pokemonFrMap),
       rawName: id,
@@ -225,7 +251,7 @@ function TypeBadge({ type, extra }) {
   );
 }
 
-const STORAGE_OWNED_KEY = 'pokesim_owned_v1';
+const STORAGE_OWNED_KEY = 'pokesim_owned_v2';
 const STORAGE_DATA_KEY = 'pokesim_pogo_cache_v1';
 const STORAGE_FR_KEY = 'pokesim_fr_cache_v1';
 
@@ -244,6 +270,11 @@ export default function App() {
       return [];
     }
   });
+
+  // Filtres de formes (costumes masqués par défaut)
+  const [showCostumes, setShowCostumes] = useState(false);
+  const [showShadowPurified, setShowShadowPurified] = useState(true);
+  const [showMega, setShowMega] = useState(true);
 
   const [boxSearch, setBoxSearch] = useState('');
   const [boxType, setBoxType] = useState('ALL');
@@ -318,9 +349,21 @@ export default function App() {
 
   const data = useMemo(() => normalizePoGoData(rawData, frNames), [rawData, frNames]);
 
-  function toggleOwned(id) {
+  const visiblePokemons = useMemo(() => {
+    if (!data) return [];
+    return data.pokemons.filter((p) => {
+      if (p.formKind === 'costume' && !showCostumes) return false;
+      if ((p.formKind === 'shadow' || p.formKind === 'purified') && !showShadowPurified) {
+        return false;
+      }
+      if (p.formKind === 'mega' && !showMega) return false;
+      return true;
+    });
+  }, [data, showCostumes, showShadowPurified, showMega]);
+
+  function toggleOwned(boxKey) {
     setOwned((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(boxKey) ? prev.filter((x) => x !== boxKey) : [...prev, boxKey]
     );
   }
 
@@ -331,21 +374,20 @@ export default function App() {
   }
 
   const filteredBox = useMemo(() => {
-    if (!data) return [];
     const q = boxSearch.trim().toLowerCase();
-    return data.pokemons.filter((p) => {
-      if (onlyOwned && !ownedSet.has(p.id)) return false;
+    return visiblePokemons.filter((p) => {
+      if (onlyOwned && !ownedSet.has(p.boxKey)) return false;
       if (boxType !== 'ALL' && !p.types.includes(boxType)) return false;
       if (q && !p.name.toLowerCase().includes(q) && !p.rawName.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [data, boxSearch, boxType, onlyOwned, ownedSet]);
+  }, [visiblePokemons, boxSearch, boxType, onlyOwned, ownedSet]);
 
   const leagueResults = useMemo(() => {
     if (!data) return [];
-    const list = data.pokemons
+    const list = visiblePokemons
       .filter((p) => {
-        if (leagueOwnedOnly && !ownedSet.has(p.id)) return false;
+        if (leagueOwnedOnly && !ownedSet.has(p.boxKey)) return false;
         if (leagueTypes.length > 0 && !p.types.some((t) => leagueTypes.includes(t))) {
           return false;
         }
@@ -378,7 +420,7 @@ export default function App() {
     });
 
     return list;
-  }, [data, leagueOwnedOnly, leagueTypes, leagueSort, ownedSet]);
+  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, leagueSort, ownedSet]);
 
   const filteredMoves = useMemo(() => {
     if (!data) return [];
@@ -394,16 +436,16 @@ export default function App() {
 
   const learnersByMove = useMemo(() => {
     if (!data || !expandedMove) return [];
-    return data.pokemons.filter((p) => {
+    return visiblePokemons.filter((p) => {
       const hasMove =
         moveKind === 'fast'
           ? p.fastMoves.includes(expandedMove)
           : p.chargedMoves.includes(expandedMove);
       if (!hasMove) return false;
-      if (moveShowOwnedOnly && !ownedSet.has(p.id)) return false;
+      if (moveShowOwnedOnly && !ownedSet.has(p.boxKey)) return false;
       return true;
     });
-  }, [data, expandedMove, moveKind, moveShowOwnedOnly, ownedSet]);
+  }, [data, visiblePokemons, expandedMove, moveKind, moveShowOwnedOnly, ownedSet]);
 
   const updatedLabel = data?.updatedAt
     ? new Date(data.updatedAt).toLocaleDateString('fr-FR', {
@@ -456,7 +498,7 @@ export default function App() {
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>PokéSim PvP</h1>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
                 {data
-                  ? `${data.pokemons.length} Pokémon • ${
+                  ? `${visiblePokemons.length} / ${data.pokemons.length} Pokémon • ${
                       data.fastMoves.length + data.chargedMoves.length
                     } attaques • MàJ ${updatedLabel}`
                   : 'Chargement de la base PoGoAPI…'}
@@ -540,6 +582,49 @@ export default function App() {
             );
           })}
         </nav>
+
+        {/* Barre de filtres de formes */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 14,
+            alignItems: 'center',
+            padding: '10px 14px',
+            marginBottom: 14,
+            borderRadius: 12,
+            background: '#111827',
+            border: '1px solid #1e293b',
+            fontSize: 12,
+            color: '#cbd5e1',
+          }}
+        >
+          <span style={{ color: '#94a3b8', fontWeight: 600 }}>Variantes :</span>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={showShadowPurified}
+              onChange={(e) => setShowShadowPurified(e.target.checked)}
+            />
+            Obscur / Purifié
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={showMega}
+              onChange={(e) => setShowMega(e.target.checked)}
+            />
+            Méga
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={showCostumes}
+              onChange={(e) => setShowCostumes(e.target.checked)}
+            />
+            Formes costumées
+          </label>
+        </div>
 
         {tab === 'league' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -762,7 +847,7 @@ export default function App() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredBox.slice(0, 60).map((p) => {
-                const isOwned = ownedSet.has(p.id);
+                const isOwned = ownedSet.has(p.boxKey);
                 const { weak, resist } = getDefenseMultipliers(p.types);
                 const strengths = getOffenseStrengths(p.types);
                 return (
@@ -784,7 +869,7 @@ export default function App() {
                       }}
                     >
                       <button
-                        onClick={() => toggleOwned(p.id)}
+                        onClick={() => toggleOwned(p.boxKey)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
