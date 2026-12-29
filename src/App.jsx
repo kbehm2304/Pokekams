@@ -34,6 +34,22 @@ const TYPE_COLORS = {
   Steel: '#64748b', Fairy: '#f472b6',
 };
 
+const FORM_FR = {
+  ALOLA: "d'Alola",
+  GALAR: 'de Galar',
+  HISUI: 'de Hisui',
+  PALDEA: 'de Paldea',
+  SHADOW: 'Obscur',
+  PURIFIED: 'Purifié',
+  ORIGIN: 'Originel',
+  ALTERED: 'Alternatif',
+  THERIAN: 'Totémique',
+  INCARNATE: 'Avatar',
+  SKY: 'Céleste',
+  LAND: 'Terrestre',
+  MEGA: 'Méga-',
+};
+
 const TYPE_CHART = {
   Normal: { weak: ['Fighting'], resist: [], immune: ['Ghost'] },
   Fire: { weak: ['Water', 'Ground', 'Rock'], resist: ['Fire', 'Grass', 'Ice', 'Bug', 'Steel', 'Fairy'], immune: [] },
@@ -55,6 +71,23 @@ const TYPE_CHART = {
   Fairy: { weak: ['Poison', 'Steel'], resist: ['Fighting', 'Bug', 'Dark'], immune: ['Dragon'] },
 };
 
+function toSlug(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function formatPokemonNameFr(rawName, rawForm, dexId, pokemonFrMap) {
+  const baseFr = pokemonFrMap?.[String(dexId)] || rawName;
+  const form = (rawForm || '').toUpperCase();
+  if (!form || form === 'NORMAL') return baseFr;
+  if (form === 'MEGA') return `Méga-${baseFr}`;
+  if (form === 'SHADOW') return `${baseFr} (Obscur)`;
+  const formLabel = FORM_FR[form] || rawForm;
+  return `${baseFr} (${formLabel})`;
+}
+
 function getDefenseMultipliers(types = []) {
   const mults = {};
   for (const atk of ALL_TYPES) {
@@ -68,23 +101,40 @@ function getDefenseMultipliers(types = []) {
     }
     if (Math.abs(m - 1) > 0.01) mults[atk] = Number(m.toFixed(3));
   }
-  const weak = Object.entries(mults)
-    .filter(([, v]) => v > 1.05)
-    .sort((a, b) => b[1] - a[1]);
-  const resist = Object.entries(mults)
-    .filter(([, v]) => v < 0.95)
-    .sort((a, b) => a[1] - b[1]);
+  const weak = Object.entries(mults).filter(([, v]) => v > 1.05).sort((a, b) => b[1] - a[1]);
+  const resist = Object.entries(mults).filter(([, v]) => v < 0.95).sort((a, b) => a[1] - b[1]);
   return { weak, resist };
 }
 
-// Normalise la structure de pogo-data.json générée par scripts/fetch-pogo.mjs
-function normalizePoGoData(raw) {
+function getOffenseStrengths(types = []) {
+  const results = [];
+  for (const targetType of ALL_TYPES) {
+    let hits = 0;
+    let mult = 1;
+    for (const atkType of types) {
+      const entry = TYPE_CHART[targetType];
+      if (entry?.weak.includes(atkType)) {
+        hits += 1;
+        mult = hits === 1 ? 1.6 : 2.56;
+      }
+    }
+    if (hits > 0) results.push({ targetType, mult, hits });
+  }
+  return results.sort((a, b) => b.mult - a.mult || a.targetType.localeCompare(b.targetType, 'fr'));
+}
+
+function normalizePoGoData(raw, frNames = {}) {
   if (!raw || !Array.isArray(raw.types)) return null;
+  const pokemonFrMap = frNames.pokemon || {};
+  const movesFrMap = frNames.moves || {};
 
   const fastMap = new Map();
   for (const m of raw.fastPvp || []) {
+    const frName = movesFrMap[toSlug(m.name)] || m.name;
     fastMap.set(m.name, {
-      name: m.name,
+      id: m.name,
+      name: frName,
+      rawName: m.name,
       type: m.type,
       power: Number(m.power) || 0,
       energy: Number(m.energy_delta) || 0,
@@ -96,10 +146,13 @@ function normalizePoGoData(raw) {
 
   const chargedMap = new Map();
   for (const m of raw.chargedPvp || []) {
+    const frName = movesFrMap[toSlug(m.name)] || m.name;
     const energy = Math.abs(Number(m.energy_delta) || 0);
     const power = Number(m.power) || 0;
     chargedMap.set(m.name, {
-      name: m.name,
+      id: m.name,
+      name: frName,
+      rawName: m.name,
       type: m.type,
       power,
       energy,
@@ -138,20 +191,21 @@ function normalizePoGoData(raw) {
     pokemons.push({
       id,
       dex: t.pokemon_id || 0,
-      name: id,
+      name: formatPokemonNameFr(t.pokemon_name, form, t.pokemon_id, pokemonFrMap),
+      rawName: id,
       types: Array.isArray(t.type) ? t.type : [],
       fastMoves: ms.fast.filter((n) => fastMap.has(n)),
       chargedMoves: ms.charged.filter((n) => chargedMap.has(n)),
     });
   }
 
-  pokemons.sort((a, b) => a.dex - b.dex || a.name.localeCompare(b.name));
+  pokemons.sort((a, b) => a.dex - b.dex || a.name.localeCompare(b.name, 'fr'));
 
   return {
     updatedAt: raw.updatedAt || null,
     pokemons,
-    fastMoves: Array.from(fastMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
-    chargedMoves: Array.from(chargedMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
+    fastMoves: Array.from(fastMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    chargedMoves: Array.from(chargedMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     fastMap,
     chargedMap,
   };
@@ -166,19 +220,21 @@ function TypeBadge({ type, extra }) {
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
       {TYPE_FR[type] || type}
-      {extra ? <span className="opacity-80">{extra}</span> : null}
+      {extra ? <span className="opacity-85">{extra}</span> : null}
     </span>
   );
 }
 
 const STORAGE_OWNED_KEY = 'pokesim_owned_v1';
 const STORAGE_DATA_KEY = 'pokesim_pogo_cache_v1';
+const STORAGE_FR_KEY = 'pokesim_fr_cache_v1';
 
 export default function App() {
   const [tab, setTab] = useState('league');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [data, setData] = useState(null);
+  const [rawData, setRawData] = useState(null);
+  const [frNames, setFrNames] = useState({ pokemon: {}, moves: {} });
 
   const [owned, setOwned] = useState(() => {
     try {
@@ -189,18 +245,15 @@ export default function App() {
     }
   });
 
-  // Filtres Box / Pokédex
   const [boxSearch, setBoxSearch] = useState('');
   const [boxType, setBoxType] = useState('ALL');
   const [onlyOwned, setOnlyOwned] = useState(false);
 
-  // Filtres Ligue
   const [leagueTypes, setLeagueTypes] = useState([]);
-  const [leagueSort, setLeagueSort] = useState('speed'); // 'speed' | 'dpt' | 'dpe'
+  const [leagueSort, setLeagueSort] = useState('speed');
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
 
-  // Filtres Attaques
-  const [moveKind, setMoveKind] = useState('fast'); // 'fast' | 'charged'
+  const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
   const [expandedMove, setExpandedMove] = useState(null);
   const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
@@ -218,32 +271,41 @@ export default function App() {
     setError('');
     try {
       if (!force) {
-        const cached = localStorage.getItem(STORAGE_DATA_KEY);
-        if (cached) {
-          const parsed = normalizePoGoData(JSON.parse(cached));
-          if (parsed && parsed.pokemons.length > 0) {
-            setData(parsed);
-            setLoading(false);
+        const cachedRaw = localStorage.getItem(STORAGE_DATA_KEY);
+        const cachedFr = localStorage.getItem(STORAGE_FR_KEY);
+        if (cachedRaw) {
+          setRawData(JSON.parse(cachedRaw));
+          if (cachedFr) {
+            try {
+              setFrNames(JSON.parse(cachedFr));
+            } catch {}
           }
+          setLoading(false);
         }
       }
 
-      const res = await fetch(`./pogo-data.json?t=${Date.now()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status} en chargeant pogo-data.json`);
-      const raw = await res.json();
-      const parsed = normalizePoGoData(raw);
-      if (!parsed || parsed.pokemons.length === 0) {
-        throw new Error('Fichier pogo-data.json vide ou invalide');
-      }
-      setData(parsed);
+      const [resData, resFr] = await Promise.all([
+        fetch(`./pogo-data.json?t=${Date.now()}`),
+        fetch(`./fr-names.json?t=${Date.now()}`).catch(() => null),
+      ]);
+
+      if (!resData.ok) throw new Error(`HTTP ${resData.status} sur pogo-data.json`);
+      const raw = await resData.json();
+      setRawData(raw);
       try {
         localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(raw));
       } catch {}
+
+      if (resFr && resFr.ok) {
+        const fr = await resFr.json();
+        setFrNames(fr);
+        try {
+          localStorage.setItem(STORAGE_FR_KEY, JSON.stringify(fr));
+        } catch {}
+      }
     } catch (err) {
-      if (!data) {
-        setError(
-          `Impossible de charger la base complète (${err.message}). Vérifie que la GitHub Action a bien tourné.`
-        );
+      if (!rawData) {
+        setError(`Impossible de charger la base (${err.message}).`);
       }
     } finally {
       setLoading(false);
@@ -253,6 +315,8 @@ export default function App() {
   useEffect(() => {
     loadData(false);
   }, []);
+
+  const data = useMemo(() => normalizePoGoData(rawData, frNames), [rawData, frNames]);
 
   function toggleOwned(id) {
     setOwned((prev) =>
@@ -266,19 +330,17 @@ export default function App() {
     );
   }
 
-  // Liste filtrée de la Box / Pokédex
   const filteredBox = useMemo(() => {
     if (!data) return [];
     const q = boxSearch.trim().toLowerCase();
     return data.pokemons.filter((p) => {
       if (onlyOwned && !ownedSet.has(p.id)) return false;
       if (boxType !== 'ALL' && !p.types.includes(boxType)) return false;
-      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.rawName.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [data, boxSearch, boxType, onlyOwned, ownedSet]);
 
-  // Liste pour le Configurateur de Ligue
   const leagueResults = useMemo(() => {
     if (!data) return [];
     const list = data.pokemons
@@ -293,37 +355,20 @@ export default function App() {
         const fastObjects = p.fastMoves.map((n) => data.fastMap.get(n)).filter(Boolean);
         const chargedObjects = p.chargedMoves.map((n) => data.chargedMap.get(n)).filter(Boolean);
 
-        const bestFastEpt = fastObjects.reduce(
-          (best, m) => (!best || m.ept > best.ept ? m : best),
-          null
-        );
-        const bestFastDpt = fastObjects.reduce(
-          (best, m) => (!best || m.dpt > best.dpt ? m : best),
-          null
-        );
+        const bestFastEpt = fastObjects.reduce((best, m) => (!best || m.ept > best.ept ? m : best), null);
+        const bestFastDpt = fastObjects.reduce((best, m) => (!best || m.dpt > best.dpt ? m : best), null);
         const cheapestCharged = chargedObjects.reduce(
           (best, m) => (!best || (m.energy > 0 && m.energy < best.energy) ? m : best),
           null
         );
-        const bestDpeCharged = chargedObjects.reduce(
-          (best, m) => (!best || m.dpe > best.dpe ? m : best),
-          null
-        );
+        const bestDpeCharged = chargedObjects.reduce((best, m) => (!best || m.dpe > best.dpe ? m : best), null);
 
         let turnsToCharge = Infinity;
         if (bestFastEpt && bestFastEpt.energy > 0 && cheapestCharged && cheapestCharged.energy > 0) {
-          const fastCount = Math.ceil(cheapestCharged.energy / bestFastEpt.energy);
-          turnsToCharge = fastCount * bestFastEpt.turns;
+          turnsToCharge = Math.ceil(cheapestCharged.energy / bestFastEpt.energy) * bestFastEpt.turns;
         }
 
-        return {
-          ...p,
-          bestFastEpt,
-          bestFastDpt,
-          cheapestCharged,
-          bestDpeCharged,
-          turnsToCharge,
-        };
+        return { ...p, bestFastEpt, bestFastDpt, cheapestCharged, bestDpeCharged, turnsToCharge };
       });
 
     list.sort((a, b) => {
@@ -335,15 +380,18 @@ export default function App() {
     return list;
   }, [data, leagueOwnedOnly, leagueTypes, leagueSort, ownedSet]);
 
-  // Liste des attaques
   const filteredMoves = useMemo(() => {
     if (!data) return [];
     const base = moveKind === 'fast' ? data.fastMoves : data.chargedMoves;
     const q = moveSearch.trim().toLowerCase();
-    return base.filter((m) => !q || m.name.toLowerCase().includes(q));
+    return base.filter(
+      (m) =>
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.rawName.toLowerCase().includes(q)
+    );
   }, [data, moveKind, moveSearch]);
 
-  // Pokémon capables d'apprendre une attaque donnée
   const learnersByMove = useMemo(() => {
     if (!data || !expandedMove) return [];
     return data.pokemons.filter((p) => {
@@ -376,7 +424,6 @@ export default function App() {
       }}
     >
       <div style={{ maxWidth: 960, margin: '0 auto' }}>
-        {/* Header */}
         <header
           style={{
             display: 'flex',
@@ -438,7 +485,7 @@ export default function App() {
           </button>
         </header>
 
-        {error ? (
+        {error && (
           <div
             style={{
               marginBottom: 16,
@@ -452,9 +499,8 @@ export default function App() {
           >
             {error}
           </div>
-        ) : null}
+        )}
 
-        {/* Navigation */}
         <nav
           style={{
             display: 'grid',
@@ -495,7 +541,6 @@ export default function App() {
           })}
         </nav>
 
-        {/* ONGLET 1 : CONFIGURATEUR DE LIGUE */}
         {tab === 'league' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
@@ -644,28 +689,10 @@ export default function App() {
                   </div>
                 </div>
               ))}
-
-              {leagueResults.length === 0 && (
-                <div
-                  style={{
-                    padding: 24,
-                    borderRadius: 14,
-                    background: '#111827',
-                    border: '1px dashed #334155',
-                    textAlign: 'center',
-                    color: '#94a3b8',
-                    fontSize: 13,
-                  }}
-                >
-                  Aucun Pokémon trouvé. Coche des Pokémon dans l'onglet <strong>Ma Box</strong> ou
-                  élargis les types autorisés.
-                </div>
-              )}
             </div>
           </section>
         )}
 
-        {/* ONGLET 2 : MA BOX / POKÉDEX */}
         {tab === 'box' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
@@ -687,7 +714,7 @@ export default function App() {
                 <input
                   value={boxSearch}
                   onChange={(e) => setBoxSearch(e.target.value)}
-                  placeholder="Rechercher un Pokémon..."
+                  placeholder="Rechercher un Pokémon (FR ou EN)..."
                   style={{
                     width: '100%',
                     boxSizing: 'border-box',
@@ -733,14 +760,11 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ fontSize: 13, color: '#94a3b8' }}>
-              Affichage des {Math.min(filteredBox.length, 60)} premiers sur {filteredBox.length}
-            </div>
-
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredBox.slice(0, 60).map((p) => {
                 const isOwned = ownedSet.has(p.id);
                 const { weak, resist } = getDefenseMultipliers(p.types);
+                const strengths = getOffenseStrengths(p.types);
                 return (
                   <div
                     key={p.id}
@@ -826,6 +850,16 @@ export default function App() {
                       }}
                     >
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                        <span style={{ color: '#38bdf8', fontWeight: 600 }}>Forces (attaque) :</span>
+                        {strengths.map(({ targetType, mult }) => (
+                          <TypeBadge
+                            key={targetType}
+                            type={targetType}
+                            extra={` x${mult}${mult >= 2.5 ? ' (double)' : ''}`}
+                          />
+                        ))}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                         <span style={{ color: '#f87171', fontWeight: 600 }}>Faiblesses :</span>
                         {weak.map(([t, v]) => (
                           <TypeBadge key={t} type={t} extra={` x${v}`} />
@@ -845,7 +879,6 @@ export default function App() {
           </section>
         )}
 
-        {/* ONGLET 3 : ATTAQUES PVP */}
         {tab === 'moves' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
@@ -903,7 +936,7 @@ export default function App() {
               <input
                 value={moveSearch}
                 onChange={(e) => setMoveSearch(e.target.value)}
-                placeholder="Rechercher une attaque..."
+                placeholder="Rechercher une attaque (FR ou EN)..."
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -919,10 +952,10 @@ export default function App() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {filteredMoves.map((m) => {
-                const open = expandedMove === m.name;
+                const open = expandedMove === m.id;
                 return (
                   <div
-                    key={m.name}
+                    key={m.id}
                     style={{
                       borderRadius: 12,
                       background: '#111827',
@@ -931,7 +964,7 @@ export default function App() {
                     }}
                   >
                     <button
-                      onClick={() => setExpandedMove(open ? null : m.name)}
+                      onClick={() => setExpandedMove(open ? null : m.id)}
                       style={{
                         width: '100%',
                         padding: 12,
@@ -1014,11 +1047,6 @@ export default function App() {
                               </span>
                             );
                           })}
-                          {learnersByMove.length === 0 && (
-                            <span style={{ color: '#64748b', fontSize: 12 }}>
-                              Aucun Pokémon trouvé avec ce filtre.
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}
