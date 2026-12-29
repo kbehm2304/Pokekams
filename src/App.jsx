@@ -241,13 +241,155 @@ function TypeBadge({ type, extra }) {
   const color = TYPE_COLORS[type] || '#64748b';
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-white"
-      style={{ backgroundColor: `${color}33`, border: `1px solid ${color}88` }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        borderRadius: 999,
+        padding: '2px 8px',
+        fontSize: 12,
+        fontWeight: 500,
+        color: '#fff',
+        backgroundColor: `${color}33`,
+        border: `1px solid ${color}88`,
+      }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+      <span
+        style={{
+          height: 6,
+          width: 6,
+          borderRadius: '50%',
+          backgroundColor: color,
+        }}
+      />
       {TYPE_FR[type] || type}
-      {extra ? <span className="opacity-85">{extra}</span> : null}
+      {extra ? <span style={{ opacity: 0.85 }}>{extra}</span> : null}
     </span>
+  );
+}
+
+// Bloc réutilisable : Forces / Faiblesses / Résistances + Attaques possibles
+function PokemonDetails({ pokemon, data }) {
+  const { weak, resist } = getDefenseMultipliers(pokemon.types);
+  const strengths = getOffenseStrengths(pokemon.types);
+  const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
+  const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
+
+  return (
+    <>
+      <div
+        style={{
+          marginTop: 10,
+          padding: 10,
+          borderRadius: 10,
+          background: '#0f172a',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          fontSize: 12,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span style={{ color: '#38bdf8', fontWeight: 600 }}>Forces (attaque) :</span>
+          {strengths.map(({ targetType, mult }) => (
+            <TypeBadge
+              key={targetType}
+              type={targetType}
+              extra={` x${mult}${mult >= 2.5 ? ' (double)' : ''}`}
+            />
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span style={{ color: '#f87171', fontWeight: 600 }}>Faiblesses :</span>
+          {weak.map(([t, v]) => (
+            <TypeBadge key={t} type={t} extra={` x${v}`} />
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <span style={{ color: '#34d399', fontWeight: 600 }}>Résiste :</span>
+          {resist.map(([t, v]) => (
+            <TypeBadge key={t} type={t} extra={` x${v}`} />
+          ))}
+        </div>
+      </div>
+
+      <div
+        style={{
+          marginTop: 10,
+          padding: 10,
+          borderRadius: 10,
+          background: '#0f172a',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          fontSize: 12,
+        }}
+      >
+        <div>
+          <div style={{ color: '#67e8f9', fontWeight: 600, marginBottom: 4 }}>
+            Attaques immédiates possibles ({fastObjs.length})
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {fastObjs.map((m) => {
+              const stab = pokemon.types.includes(m.type);
+              return (
+                <span
+                  key={m.id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '3px 8px',
+                    borderRadius: 8,
+                    background: '#1e293b',
+                    border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                  }}
+                >
+                  {m.name}
+                  <span style={{ color: '#94a3b8' }}>
+                    ({m.dpt} DPT / {m.ept} EPT / {m.turns}t)
+                  </span>
+                  {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                </span>
+              );
+            })}
+            {fastObjs.length === 0 && <span style={{ color: '#64748b' }}>Aucune</span>}
+          </div>
+        </div>
+
+        <div>
+          <div style={{ color: '#c084fc', fontWeight: 600, marginBottom: 4 }}>
+            Attaques chargées possibles ({chargedObjs.length})
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {chargedObjs.map((m) => {
+              const stab = pokemon.types.includes(m.type);
+              return (
+                <span
+                  key={m.id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '3px 8px',
+                    borderRadius: 8,
+                    background: '#1e293b',
+                    border: stab ? '1px solid #f59e0b' : '1px solid #334155',
+                  }}
+                >
+                  {m.name}
+                  <span style={{ color: '#94a3b8' }}>
+                    ({m.power} dmg / {m.energy} én. / {m.dpe} DPE)
+                  </span>
+                  {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
+                </span>
+              );
+            })}
+            {chargedObjs.length === 0 && <span style={{ color: '#64748b' }}>Aucune</span>}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -770,6 +912,8 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+
+                  <PokemonDetails pokemon={p} data={data} />
                 </div>
               ))}
             </div>
@@ -846,11 +990,6 @@ export default function App() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredDex.slice(0, 60).map((p) => {
                 const isOwned = ownedSet.has(p.boxKey);
-                const { weak, resist } = getDefenseMultipliers(p.types);
-                const strengths = getOffenseStrengths(p.types);
-                const fastObjs = p.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
-                const chargedObjs = p.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
-
                 return (
                   <div
                     key={p.id}
@@ -923,123 +1062,7 @@ export default function App() {
                       )}
                     </div>
 
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: 10,
-                        borderRadius: 10,
-                        background: '#0f172a',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 6,
-                        fontSize: 12,
-                      }}
-                    >
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                        <span style={{ color: '#38bdf8', fontWeight: 600 }}>Forces (attaque) :</span>
-                        {strengths.map(({ targetType, mult }) => (
-                          <TypeBadge
-                            key={targetType}
-                            type={targetType}
-                            extra={` x${mult}${mult >= 2.5 ? ' (double)' : ''}`}
-                          />
-                        ))}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                        <span style={{ color: '#f87171', fontWeight: 600 }}>Faiblesses :</span>
-                        {weak.map(([t, v]) => (
-                          <TypeBadge key={t} type={t} extra={` x${v}`} />
-                        ))}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                        <span style={{ color: '#34d399', fontWeight: 600 }}>Résiste :</span>
-                        {resist.map(([t, v]) => (
-                          <TypeBadge key={t} type={t} extra={` x${v}`} />
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Attaques possibles */}
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: 10,
-                        borderRadius: 10,
-                        background: '#0f172a',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                        fontSize: 12,
-                      }}
-                    >
-                      <div>
-                        <div style={{ color: '#67e8f9', fontWeight: 600, marginBottom: 4 }}>
-                          Attaques immédiates possibles ({fastObjs.length})
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {fastObjs.map((m) => {
-                            const stab = p.types.includes(m.type);
-                            return (
-                              <span
-                                key={m.id}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '3px 8px',
-                                  borderRadius: 8,
-                                  background: '#1e293b',
-                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
-                                }}
-                              >
-                                {m.name}
-                                <span style={{ color: '#94a3b8' }}>
-                                  ({m.dpt} DPT / {m.ept} EPT / {m.turns}t)
-                                </span>
-                                {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
-                              </span>
-                            );
-                          })}
-                          {fastObjs.length === 0 && (
-                            <span style={{ color: '#64748b' }}>Aucune</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <div style={{ color: '#c084fc', fontWeight: 600, marginBottom: 4 }}>
-                          Attaques chargées possibles ({chargedObjs.length})
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {chargedObjs.map((m) => {
-                            const stab = p.types.includes(m.type);
-                            return (
-                              <span
-                                key={m.id}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '3px 8px',
-                                  borderRadius: 8,
-                                  background: '#1e293b',
-                                  border: stab ? '1px solid #f59e0b' : '1px solid #334155',
-                                }}
-                              >
-                                {m.name}
-                                <span style={{ color: '#94a3b8' }}>
-                                  ({m.power} dmg / {m.energy} én. / {m.dpe} DPE)
-                                </span>
-                                {stab && <Sparkles size={11} color="#fbbf24" title="STAB" />}
-                              </span>
-                            );
-                          })}
-                          {chargedObjs.length === 0 && (
-                            <span style={{ color: '#64748b' }}>Aucune</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                    <PokemonDetails pokemon={p} data={data} />
                   </div>
                 );
               })}
