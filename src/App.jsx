@@ -143,6 +143,66 @@ function getOffenseStrengths(types = []) {
   }
   return results.sort((a, b) => b.mult - a.mult || a.targetType.localeCompare(b.targetType, 'fr'));
 }
+function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
+  const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
+  const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
+
+  const fastList = (pokemon.fastMoves || [])
+    .map((id) => fastMap?.get(id))
+    .filter((m) => m && (allowElite || !eliteFastSet.has(m.id)) && m.energy > 0);
+
+  const chargedList = (pokemon.chargedMoves || [])
+    .map((id) => chargedMap?.get(id))
+    .filter((m) => m && (allowElite || !eliteChargedSet.has(m.id)) && m.energy > 0);
+
+  if (fastList.length === 0 || chargedList.length === 0) return null;
+
+  let best = null;
+
+  for (const fast of fastList) {
+    const fastStab = pokemon.types.includes(fast.type) ? 1.2 : 1.0;
+    const fastElite = eliteFastSet.has(fast.id);
+    const fastEffDpt = fast.dpt * fastStab;
+
+    for (const charged of chargedList) {
+      const chargedStab = pokemon.types.includes(charged.type) ? 1.2 : 1.0;
+      const chargedElite = eliteChargedSet.has(charged.id);
+      const chargedEffPower = charged.power * chargedStab;
+
+      const cycles = Math.ceil(charged.energy / fast.energy);
+      const turnsToFire = cycles * fast.turns;
+      const baitBonus = charged.energy <= 45 ? 1.06 : 1.0;
+
+      const comboScore = Number(
+        (((fastEffDpt * turnsToFire + chargedEffPower) / turnsToFire) * baitBonus).toFixed(2)
+      );
+
+      const candidate = {
+        fast,
+        charged,
+        cycles,
+        turnsToFire,
+        fastStab: fastStab > 1,
+        chargedStab: chargedStab > 1,
+        usesElite: fastElite || chargedElite,
+        fastElite,
+        chargedElite,
+        comboScore,
+      };
+
+      if (
+        !best ||
+        candidate.comboScore > best.comboScore ||
+        (candidate.comboScore === best.comboScore && candidate.turnsToFire < best.turnsToFire)
+      ) {
+        best = candidate;
+      }
+    }
+  }
+
+  return best;
+}
+
 
 function normalizePoGoData(raw, frNames = {}) {
   if (!raw || !Array.isArray(raw.types)) return null;
@@ -295,13 +355,14 @@ function EliteBadge() {
   );
 }
 
-function PokemonDetails({ pokemon, data }) {
+function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
   const { weak, resist } = getDefenseMultipliers(pokemon.types);
   const strengths = getOffenseStrengths(pokemon.types);
   const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
   const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
+  const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo);
 
   return (
     <>
@@ -463,6 +524,7 @@ export default function App() {
 
   const [leagueTypes, setLeagueTypes] = useState([]);
   const [sortQueue, setSortQueue] = useState(['speed']);
+  const [allowEliteCombo, setAllowEliteCombo] = useState(true);
 
   function toggleSortCriterion(id) {
     setSortQueue((prev) => {
@@ -633,6 +695,7 @@ export default function App() {
         const weakCount = weak.length;
         const resistCount = resist.length;
         const strengthCount = getOffenseStrengths(p.types).length;
+        const bestCombo = computeBestCombo(p, data.fastMap, data.chargedMap, allowEliteCombo);
 
         return {
           ...p,
@@ -644,6 +707,7 @@ export default function App() {
           weakCount,
           resistCount,
           strengthCount,
+          bestCombo
         };
       });
 
@@ -665,7 +729,7 @@ export default function App() {
     });
 
     return list;
-  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet]);
+  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet, allowEliteCombo]);
 
 
   const filteredMoves = useMemo(() => {
