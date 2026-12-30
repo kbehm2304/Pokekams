@@ -463,6 +463,7 @@ export default function App() {
 
   const [leagueTypes, setLeagueTypes] = useState([]);
   const [leagueSort, setLeagueSort] = useState('speed');
+  const [leagueSecondary, setLeagueSecondary] = useState('none'); // 'none' | 'min_weak' | 'max_strength'
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
   const [expandedDexId, setExpandedDexId] = useState(null);
@@ -593,17 +594,37 @@ export default function App() {
           turnsToCharge = Math.ceil(cheapestCharged.energy / bestFastEpt.energy) * bestFastEpt.turns;
         }
 
-        return { ...p, bestFastEpt, bestFastDpt, cheapestCharged, bestDpeCharged, turnsToCharge };
+        const weakCount = getDefenseMultipliers(p.types).weak.length;
+        const strengthCount = getOffenseStrengths(p.types).length;
+
+        return {
+          ...p,
+          bestFastEpt,
+          bestFastDpt,
+          cheapestCharged,
+          bestDpeCharged,
+          turnsToCharge,
+          weakCount,
+          strengthCount,
+        };
       });
 
     list.sort((a, b) => {
-      if (leagueSort === 'speed') return a.turnsToCharge - b.turnsToCharge;
-      if (leagueSort === 'dpt') return (b.bestFastDpt?.dpt || 0) - (a.bestFastDpt?.dpt || 0);
-      return (b.bestDpeCharged?.dpe || 0) - (a.bestDpeCharged?.dpe || 0);
+      let primary = 0;
+      if (leagueSort === 'speed') primary = a.turnsToCharge - b.turnsToCharge;
+      else if (leagueSort === 'dpt') primary = (b.bestFastDpt?.dpt || 0) - (a.bestFastDpt?.dpt || 0);
+      else primary = (b.bestDpeCharged?.dpe || 0) - (a.bestDpeCharged?.dpe || 0);
+
+      if (primary !== 0) return primary;
+
+      if (leagueSecondary === 'min_weak') return a.weakCount - b.weakCount;
+      if (leagueSecondary === 'max_strength') return b.strengthCount - a.strengthCount;
+      return a.dex - b.dex || a.name.localeCompare(b.name, 'fr');
     });
 
+
     return list;
-  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, leagueSort, ownedSet]);
+  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, leagueSort, leagueSecondary, ownedSet]);
 
   const filteredMoves = useMemo(() => {
     if (!data) return [];
@@ -898,6 +919,31 @@ export default function App() {
                       border: leagueSort === opt.id ? '1px solid #06b6d4' : '1px solid #334155',
                       background: leagueSort === opt.id ? '#083344' : '#0f172a',
                       color: leagueSort === opt.id ? '#67e8f9' : '#cbd5e1',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
+                <span style={{ fontSize: 12, color: '#94a3b8' }}>Puis (égalité) :</span>
+                {[
+                  { id: 'none', label: 'Aucun' },
+                  { id: 'min_weak', label: 'Moins de faiblesses' },
+                  { id: 'max_strength', label: 'Plus de forces' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setLeagueSecondary(opt.id)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      cursor: 'pointer',
+                      border: leagueSecondary === opt.id ? '1px solid #38bdf8' : '1px solid #334155',
+                      background: leagueSecondary === opt.id ? '#0c4a6e' : '#0f172a',
+                      color: leagueSecondary === opt.id ? '#bae6fd' : '#cbd5e1',
                     }}
                   >
                     {opt.label}
