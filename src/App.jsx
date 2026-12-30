@@ -363,6 +363,35 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
   const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo);
+      {bestCombo && (
+        <div
+          style={{
+            marginTop: 10,
+            padding: 10,
+            borderRadius: 10,
+            background: '#083344',
+            border: '1px solid #0e7490',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12,
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+            <strong style={{ color: '#67e8f9' }}>Combo conseillé :</strong>
+            <span style={{ fontWeight: 600, color: '#f8fafc' }}>
+              {bestCombo.fast.name} + {bestCombo.charged.name}
+            </span>
+            {bestCombo.usesElite && <EliteBadge />}
+          </div>
+          <div style={{ color: '#bae6fd' }}>
+            {bestCombo.turnsToFire} tours ({(bestCombo.turnsToFire * 0.5).toFixed(1)}s) • score{' '}
+            <strong>{bestCombo.comboScore}</strong>
+          </div>
+        </div>
+      )}
 
   return (
     <>
@@ -965,6 +994,15 @@ export default function App() {
                     />
                     Mon Pokédex uniquement
                   </label>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                    <input
+                      type="checkbox"
+                      checked={allowEliteCombo}
+                      onChange={(e) => setAllowEliteCombo(e.target.checked)}
+                    />
+                    Combos Élite
+                  </label>
+
                   {leagueTypes.length > 0 && (
                     <button
                       onClick={() => setLeagueTypes([])}
@@ -1221,7 +1259,8 @@ export default function App() {
                       </div>
                     </button>
 
-                    {open && <PokemonDetails pokemon={p} data={data} />}
+                    {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
+
                   </div>
                 );
               })}
@@ -1453,7 +1492,8 @@ export default function App() {
                       </div>
                     </div>
 
-                    {open && <PokemonDetails pokemon={p} data={data} />}
+                    {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
+
                   </div>
                 );
 
