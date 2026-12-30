@@ -841,10 +841,6 @@ export default function App() {
           bestCombo
         };
       });
-    const recommendedTeam = useMemo(
-      () => recommendTeam(leagueResults, 24, strictLead),
-      [leagueResults, strictLead]
-    );
 
     const comparators = {
       speed: (a, b) => a.turnsToCharge - b.turnsToCharge,
@@ -865,7 +861,11 @@ export default function App() {
 
     return list;
   }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet, allowEliteCombo]);
-
+  
+  const recommendedTeam = useMemo(
+    () => recommendTeam(leagueResults, 24, strictLead),
+    [leagueResults, strictLead]
+  );
 
   const filteredMoves = useMemo(() => {
     if (!data) return [];
