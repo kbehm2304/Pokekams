@@ -203,6 +203,105 @@ function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
   return best;
 }
 
+function leadScore(pokemon) {
+  const speedPart = Number.isFinite(pokemon.turnsToCharge)
+    ? Math.max(0, 30 - pokemon.turnsToCharge * 2)
+    : 0;
+  const weakPenalty = (pokemon.weakCount ?? 0) * 8;
+  const resistBonus = (pokemon.resistCount ?? 0) * 2;
+  return speedPart + resistBonus - weakPenalty;
+}
+
+function recommendTeam(candidates = [], maxPool = 24, strictLead = false) {
+  const pool = [];
+  const seenDex = new Set();
+  for (const p of candidates) {
+    if (seenDex.has(p.dex)) continue;
+    seenDex.add(p.dex);
+    pool.push(p);
+    if (pool.length >= maxPool) break;
+  }
+
+  if (pool.length < 3) return null;
+
+  const pre = pool.map((p, idx) => {
+    const strengths = new Set(getOffenseStrengths(p.types).map((s) => s.targetType));
+    const { weak, resist } = getDefenseMultipliers(p.types);
+    return {
+      p,
+      idx,
+      strengths,
+      weakSet: new Set(weak.map(([t]) => t)),
+      resistSet: new Set(resist.map(([t]) => t)),
+      leadScore: leadScore(p),
+    };
+  });
+
+  let best = null;
+
+  for (let i = 0; i < pre.length - 2; i++) {
+    for (let j = i + 1; j < pre.length - 1; j++) {
+      for (let k = j + 1; k < pre.length; k++) {
+        const trio = [pre[i], pre[j], pre[k]];
+
+        const coveredTypes = new Set();
+        const resistedTypes = new Set();
+        const weakCounts = new Map();
+
+        for (const item of trio) {
+          for (const t of item.strengths) coveredTypes.add(t);
+          for (const t of item.resistSet) resistedTypes.add(t);
+          for (const t of item.weakSet) {
+            weakCounts.set(t, (weakCounts.get(t) || 0) + 1);
+          }
+        }
+
+        let sharedWeakPenalty = 0;
+        const sharedWeaknesses = [];
+        for (const [t, count] of weakCounts.entries()) {
+          if (count === 2) {
+            sharedWeakPenalty += 14;
+            sharedWeaknesses.push({ type: t, count });
+          } else if (count >= 3) {
+            sharedWeakPenalty += 35;
+            sharedWeaknesses.push({ type: t, count });
+          }
+        }
+
+        // Meilleur Lead parmi les 3 membres
+        const ordered = [...trio].sort((a, b) => b.leadScore - a.leadScore);
+        const lead = ordered[0];
+
+        if (strictLead && (lead.p.weakCount ?? 0) > 2) continue;
+
+        const rankBonus = (maxPool * 3 - (pre[i].idx + pre[j].idx + pre[k].idx)) * 1.2;
+        const leadBonus = lead.leadScore * (strictLead ? 1.4 : 0.7);
+
+        const score = Number(
+          (
+            coveredTypes.size * 12 +
+            resistedTypes.size * 2 +
+            rankBonus +
+            leadBonus -
+            sharedWeakPenalty
+          ).toFixed(1)
+        );
+
+        if (!best || score > best.score) {
+          best = {
+            members: ordered.map((x) => x.p),
+            coveredCount: coveredTypes.size,
+            resistedCount: resistedTypes.size,
+            sharedWeaknesses,
+            score,
+          };
+        }
+      }
+    }
+  }
+
+  return best;
+}
 
 function normalizePoGoData(raw, frNames = {}) {
   if (!raw || !Array.isArray(raw.types)) return null;
@@ -555,6 +654,8 @@ export default function App() {
   const [leagueTypes, setLeagueTypes] = useState([]);
   const [sortQueue, setSortQueue] = useState(['speed']);
   const [allowEliteCombo, setAllowEliteCombo] = useState(true);
+  const [showTeamReco, setShowTeamReco] = useState(false);
+  const [strictLead, setStrictLead] = useState(false);
 
   function toggleSortCriterion(id) {
     setSortQueue((prev) => {
@@ -740,6 +841,10 @@ export default function App() {
           bestCombo
         };
       });
+    const recommendedTeam = useMemo(
+      () => recommendTeam(leagueResults, 24, strictLead),
+      [leagueResults, strictLead]
+    );
 
     const comparators = {
       speed: (a, b) => a.turnsToCharge - b.turnsToCharge,
@@ -1131,6 +1236,121 @@ export default function App() {
                 </div>
               </div>
 
+            </div>
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                background: '#111827',
+                border: '1px solid #1e293b',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <strong style={{ fontSize: 14 }}>Proposition d'équipe (trio équilibré)</strong>
+                  {recommendedTeam && (
+                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+                      Couverture {recommendedTeam.coveredCount}/18 •{' '}
+                      {recommendedTeam.sharedWeaknesses.length === 0
+                        ? 'Aucune faiblesse partagée'
+                        : `${recommendedTeam.sharedWeaknesses.length} faiblesse(s) commune(s)`}{' '}
+                      • score {recommendedTeam.score}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                    <input
+                      type="checkbox"
+                      checked={strictLead}
+                      onChange={(e) => setStrictLead(e.target.checked)}
+                    />
+                    Lead ≤ 2 faiblesses
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={!recommendedTeam}
+                    onClick={() => setShowTeamReco((v) => !v)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid #06b6d4',
+                      background: showTeamReco ? '#083344' : '#0f172a',
+                      color: '#67e8f9',
+                      fontSize: 12,
+                      cursor: recommendedTeam ? 'pointer' : 'not-allowed',
+                      opacity: recommendedTeam ? 1 : 0.5,
+                    }}
+                  >
+                    {recommendedTeam
+                      ? showTeamReco
+                        ? 'Masquer le trio'
+                        : 'Afficher le trio'
+                      : 'Pool < 3 Pokémon'}
+                  </button>
+                </div>
+              </div>
+
+              {showTeamReco && recommendedTeam && (
+                <div
+                  style={{
+                    marginTop: 12,
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: 10,
+                  }}
+                >
+                  {recommendedTeam.members.map((m, idx) => {
+                    const roles = ['Lead', 'Safe swap', 'Closer'];
+                    const turnsLabel = Number.isFinite(m.turnsToCharge) ? `${m.turnsToCharge}t` : '—';
+                    return (
+                      <div
+                        key={m.id}
+                        style={{
+                          padding: 12,
+                          borderRadius: 12,
+                          background: '#0f172a',
+                          border: '1px solid #334155',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: 11, color: '#67e8f9', fontWeight: 700 }}>
+                            {roles[idx] || `#${idx + 1}`}
+                          </span>
+                          <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                            #{m.dex} • {turnsLabel} • {m.weakCount ?? 0} faibl.
+                          </span>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: 14 }}>{m.name}</div>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          {m.types.map((t) => (
+                            <TypeBadge key={t} type={t} />
+                          ))}
+                        </div>
+                        {m.bestCombo && (
+                          <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>
+                            {m.bestCombo.fast.name} + {m.bestCombo.charged.name}
+                            {m.bestCombo.usesElite ? ' (Élite)' : ''}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div style={{ fontSize: 13, color: '#94a3b8' }}>
