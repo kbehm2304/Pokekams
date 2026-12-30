@@ -462,7 +462,18 @@ export default function App() {
   const [onlyOwned, setOnlyOwned] = useState(false);
 
   const [leagueTypes, setLeagueTypes] = useState([]);
-  const [leagueSort, setLeagueSort] = useState('speed');
+  const [sortQueue, setSortQueue] = useState(['speed']);
+
+  function toggleSortCriterion(id) {
+    setSortQueue((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((x) => x !== id);
+        return next.length > 0 ? next : ['speed'];
+      }
+      return [...prev, id];
+    });
+  }
+
   const [leagueSecondary, setLeagueSecondary] = useState('none'); // 'none' | 'min_weak' | 'max_strength'
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
@@ -597,6 +608,11 @@ export default function App() {
         const weakCount = getDefenseMultipliers(p.types).weak.length;
         const strengthCount = getOffenseStrengths(p.types).length;
 
+        const { weak, resist } = getDefenseMultipliers(p.types);
+        const weakCount = weak.length;
+        const resistCount = resist.length;
+        const strengthCount = getOffenseStrengths(p.types).length;
+
         return {
           ...p,
           bestFastEpt,
@@ -605,26 +621,31 @@ export default function App() {
           bestDpeCharged,
           turnsToCharge,
           weakCount,
+          resistCount,
           strengthCount,
         };
       });
 
+    const comparators = {
+      speed: (a, b) => a.turnsToCharge - b.turnsToCharge,
+      dpt: (a, b) => (b.bestFastDpt?.dpt || 0) - (a.bestFastDpt?.dpt || 0),
+      dpe: (a, b) => (b.bestDpeCharged?.dpe || 0) - (a.bestDpeCharged?.dpe || 0),
+      min_weak: (a, b) => a.weakCount - b.weakCount,
+      max_resist: (a, b) => b.resistCount - a.resistCount,
+      max_strength: (a, b) => b.strengthCount - a.strengthCount,
+    };
+
     list.sort((a, b) => {
-      let primary = 0;
-      if (leagueSort === 'speed') primary = a.turnsToCharge - b.turnsToCharge;
-      else if (leagueSort === 'dpt') primary = (b.bestFastDpt?.dpt || 0) - (a.bestFastDpt?.dpt || 0);
-      else primary = (b.bestDpeCharged?.dpe || 0) - (a.bestDpeCharged?.dpe || 0);
-
-      if (primary !== 0) return primary;
-
-      if (leagueSecondary === 'min_weak') return a.weakCount - b.weakCount;
-      if (leagueSecondary === 'max_strength') return b.strengthCount - a.strengthCount;
+      for (const key of sortQueue) {
+        const cmp = comparators[key]?.(a, b) || 0;
+        if (cmp !== 0) return cmp;
+      }
       return a.dex - b.dex || a.name.localeCompare(b.name, 'fr');
     });
 
-
     return list;
-  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, leagueSort, leagueSecondary, ownedSet]);
+  }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet]);
+
 
   const filteredMoves = useMemo(() => {
     if (!data) return [];
