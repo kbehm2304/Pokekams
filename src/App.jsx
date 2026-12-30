@@ -473,13 +473,10 @@ export default function App() {
       return [...prev, id];
     });
   }
-
-  const [leagueSecondary, setLeagueSecondary] = useState('none'); // 'none' | 'min_weak' | 'max_strength'
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
   const [expandedDexId, setExpandedDexId] = useState(null);
   const [dexLimit, setDexLimit] = useState(60);
-
   
   const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
@@ -1291,41 +1288,6 @@ export default function App() {
                   Inverser (pratique s'il en manque ~100)
                 </button>
               </div>
-                         {filteredDex.length > dexLimit && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 4 }}>
-                <button
-                  type="button"
-                  onClick={() => setDexLimit((n) => n + 150)}
-                  style={{
-                    padding: '9px 14px',
-                    borderRadius: 10,
-                    border: '1px solid #334155',
-                    background: '#1e293b',
-                    color: '#e2e8f0',
-                    fontSize: 13,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Afficher 150 de plus ({filteredDex.length - dexLimit} restants)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDexLimit(filteredDex.length)}
-                  style={{
-                    padding: '9px 14px',
-                    borderRadius: 10,
-                    border: '1px solid #06b6d4',
-                    background: '#083344',
-                    color: '#67e8f9',
-                    fontSize: 13,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Tout afficher ({filteredDex.length})
-                </button>
-              </div>
-            )}
-
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1433,6 +1395,41 @@ export default function App() {
 
               })}
             </div>
+            {filteredDex.length > dexLimit && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 4 }}>
+                <button
+                  type="button"
+                  onClick={() => setDexLimit((n) => n + 150)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid #334155',
+                    background: '#1e293b',
+                    color: '#e2e8f0',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Afficher 150 de plus ({filteredDex.length - dexLimit} restants)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDexLimit(filteredDex.length)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid #06b6d4',
+                    background: '#083344',
+                    color: '#67e8f9',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tout afficher ({filteredDex.length})
+                </button>
+              </div>
+            )}
+
           </section>
         )}
 
