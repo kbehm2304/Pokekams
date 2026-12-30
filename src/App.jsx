@@ -478,6 +478,8 @@ export default function App() {
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
   const [expandedDexId, setExpandedDexId] = useState(null);
+  const [dexLimit, setDexLimit] = useState(60);
+
   
   const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
@@ -562,6 +564,28 @@ export default function App() {
     );
   }
 
+    function setOwnedForKeys(keys, shouldOwn) {
+    const targetSet = new Set(keys);
+    setOwned((prev) => {
+      if (shouldOwn) {
+        return Array.from(new Set([...prev, ...keys]));
+      }
+      return prev.filter((k) => !targetSet.has(k));
+    });
+  }
+
+  function invertOwnedForKeys(keys) {
+    const targetSet = new Set(keys);
+    setOwned((prev) => {
+      const prevSet = new Set(prev);
+      const next = prev.filter((k) => !targetSet.has(k));
+      for (const k of targetSet) {
+        if (!prevSet.has(k)) next.push(k);
+      }
+      return next;
+    });
+  }
+
   function toggleLeagueType(t) {
     setLeagueTypes((prev) =>
       prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
@@ -577,6 +601,9 @@ export default function App() {
       return true;
     });
   }, [visiblePokemons, dexSearch, dexType, onlyOwned, ownedSet]);
+    useEffect(() => {
+    setDexLimit(60);
+  }, [dexSearch, dexType, onlyOwned, showCostumes, showShadowPurified, showMega]);
 
   const leagueResults = useMemo(() => {
     if (!data) return [];
@@ -1206,10 +1233,103 @@ export default function App() {
                   Cochés uniquement
                 </label>
               </div>
+
+                           <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  alignItems: 'center',
+                  paddingTop: 6,
+                  borderTop: '1px solid #1e293b',
+                  fontSize: 12,
+                }}
+              >
+                <span style={{ color: '#94a3b8' }}>
+                  Filtre ({filteredDex.length}) :
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOwnedForKeys(filteredDex.map((p) => p.boxKey), true)}
+                  style={{
+                    padding: '5px 9px',
+                    borderRadius: 8,
+                    border: '1px solid #10b981',
+                    background: '#064e3b',
+                    color: '#a7f3d0',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tout cocher
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOwnedForKeys(filteredDex.map((p) => p.boxKey), false)}
+                  style={{
+                    padding: '5px 9px',
+                    borderRadius: 8,
+                    border: '1px solid #475569',
+                    background: '#0f172a',
+                    color: '#cbd5e1',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tout décocher
+                </button>
+                <button
+                  type="button"
+                  onClick={() => invertOwnedForKeys(filteredDex.map((p) => p.boxKey))}
+                  style={{
+                    padding: '5px 9px',
+                    borderRadius: 8,
+                    border: '1px solid #06b6d4',
+                    background: '#083344',
+                    color: '#67e8f9',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Inverser (pratique s'il en manque ~100)
+                </button>
+              </div>
+                         {filteredDex.length > dexLimit && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 4 }}>
+                <button
+                  type="button"
+                  onClick={() => setDexLimit((n) => n + 150)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid #334155',
+                    background: '#1e293b',
+                    color: '#e2e8f0',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Afficher 150 de plus ({filteredDex.length - dexLimit} restants)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDexLimit(filteredDex.length)}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 10,
+                    border: '1px solid #06b6d4',
+                    background: '#083344',
+                    color: '#67e8f9',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Tout afficher ({filteredDex.length})
+                </button>
+              </div>
+            )}
+
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {filteredDex.slice(0, 60).map((p) => {
+              {filteredDex.slice(0, dexLimit).map((p) => {
                 const isOwned = ownedSet.has(p.boxKey);
                 const open = expandedDexId === p.id;
                 return (
