@@ -605,9 +605,6 @@ export default function App() {
           turnsToCharge = Math.ceil(cheapestCharged.energy / bestFastEpt.energy) * bestFastEpt.turns;
         }
 
-        const weakCount = getDefenseMultipliers(p.types).weak.length;
-        const strengthCount = getOffenseStrengths(p.types).length;
-
         const { weak, resist } = getDefenseMultipliers(p.types);
         const weakCount = weak.length;
         const resistCount = resist.length;
@@ -922,55 +919,91 @@ export default function App() {
                 })}
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                <span style={{ fontSize: 12, color: '#94a3b8' }}>Trier par :</span>
-                {[
-                  { id: 'speed', label: 'Vitesse de chargement' },
-                  { id: 'dpt', label: 'Dégâts / tour (DPT)' },
-                  { id: 'dpe', label: 'Efficacité chargée (DPE)' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setLeagueSort(opt.id)}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: 8,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      border: leagueSort === opt.id ? '1px solid #06b6d4' : '1px solid #334155',
-                      background: leagueSort === opt.id ? '#083344' : '#0f172a',
-                      color: leagueSort === opt.id ? '#67e8f9' : '#cbd5e1',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#94a3b8', marginRight: 2 }}>Attaques :</span>
+                  {[
+                    { id: 'speed', label: 'Vitesse de chargement' },
+                    { id: 'dpt', label: 'Dégâts / tour (DPT)' },
+                    { id: 'dpe', label: 'Efficacité chargée (DPE)' },
+                  ].map((opt) => {
+                    const rank = sortQueue.indexOf(opt.id);
+                    const active = rank !== -1;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => toggleSortCriterion(opt.id)}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          fontSize: 12,
+                          cursor: 'pointer',
+                          border: active ? '1px solid #06b6d4' : '1px solid #334155',
+                          background: active ? '#083344' : '#0f172a',
+                          color: active ? '#67e8f9' : '#cbd5e1',
+                          fontWeight: active ? 600 : 400,
+                        }}
+                      >
+                        {active ? `${rank + 1}. ` : ''}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#94a3b8', marginRight: 2 }}>Types :</span>
+                  {[
+                    { id: 'min_weak', label: 'Moins de faiblesses' },
+                    { id: 'max_resist', label: 'Plus de résistances' },
+                    { id: 'max_strength', label: 'Plus de forces' },
+                  ].map((opt) => {
+                    const rank = sortQueue.indexOf(opt.id);
+                    const active = rank !== -1;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => toggleSortCriterion(opt.id)}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          fontSize: 12,
+                          cursor: 'pointer',
+                          border: active ? '1px solid #38bdf8' : '1px solid #334155',
+                          background: active ? '#0c4a6e' : '#0f172a',
+                          color: active ? '#bae6fd' : '#cbd5e1',
+                          fontWeight: active ? 600 : 400,
+                        }}
+                      >
+                        {active ? `${rank + 1}. ` : ''}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+
+                  {(sortQueue.length > 1 || sortQueue[0] !== 'speed') && (
+                    <button
+                      type="button"
+                      onClick={() => setSortQueue(['speed'])}
+                      style={{
+                        padding: '5px 9px',
+                        borderRadius: 8,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        border: '1px solid #475569',
+                        background: 'transparent',
+                        color: '#94a3b8',
+                        marginLeft: 'auto',
+                      }}
+                    >
+                      Réinitialiser
+                    </button>
+                  )}
+                </div>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
-                <span style={{ fontSize: 12, color: '#94a3b8' }}>Puis (égalité) :</span>
-                {[
-                  { id: 'none', label: 'Aucun' },
-                  { id: 'min_weak', label: 'Moins de faiblesses' },
-                  { id: 'max_strength', label: 'Plus de forces' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setLeagueSecondary(opt.id)}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: 8,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      border: leagueSecondary === opt.id ? '1px solid #38bdf8' : '1px solid #334155',
-                      background: leagueSecondary === opt.id ? '#0c4a6e' : '#0f172a',
-                      color: leagueSecondary === opt.id ? '#bae6fd' : '#cbd5e1',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+
             </div>
 
             <div style={{ fontSize: 13, color: '#94a3b8' }}>
@@ -1019,7 +1052,7 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
-                          {leagueSort === 'speed' && (
+                          {sortQueue[0] === 'speed' && (
                             <>
                               {Number.isFinite(p.turnsToCharge) ? (
                                 <div>
@@ -1034,8 +1067,8 @@ export default function App() {
                               </div>
                             </>
                           )}
-                        
-                          {leagueSort === 'dpt' && (
+
+                          {sortQueue[0] === 'dpt' && (
                             <>
                               <div>
                                 <strong style={{ color: '#f87171' }}>
@@ -1047,8 +1080,8 @@ export default function App() {
                               </div>
                             </>
                           )}
-                        
-                          {leagueSort === 'dpe' && (
+
+                          {sortQueue[0] === 'dpe' && (
                             <>
                               <div>
                                 <strong style={{ color: '#c084fc' }}>
@@ -1060,7 +1093,41 @@ export default function App() {
                               </div>
                             </>
                           )}
+
+                          {sortQueue[0] === 'min_weak' && (
+                            <>
+                              <div>
+                                <strong style={{ color: '#38bdf8' }}>{p.weakCount} faiblesses</strong>
+                              </div>
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.resistCount} résist. • {p.bestFastEpt?.ept ?? '—'} EPT
+                              </div>
+                            </>
+                          )}
+
+                          {sortQueue[0] === 'max_resist' && (
+                            <>
+                              <div>
+                                <strong style={{ color: '#34d399' }}>{p.resistCount} résistances</strong>
+                              </div>
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.weakCount} faibl. • {p.bestFastEpt?.ept ?? '—'} EPT
+                              </div>
+                            </>
+                          )}
+
+                          {sortQueue[0] === 'max_strength' && (
+                            <>
+                              <div>
+                                <strong style={{ color: '#fbbf24' }}>{p.strengthCount} forces</strong>
+                              </div>
+                              <div style={{ color: '#94a3b8' }}>
+                                {p.weakCount} faibl. • {p.bestFastEpt?.ept ?? '—'} EPT
+                              </div>
+                            </>
+                          )}
                         </div>
+
 
                         {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} color="#94a3b8" />}
                       </div>
