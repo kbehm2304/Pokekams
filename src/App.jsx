@@ -363,6 +363,8 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
   const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo);
+  return (
+    <>
       {bestCombo && (
         <div
           style={{
@@ -393,8 +395,7 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
         </div>
       )}
 
-  return (
-    <>
+
       <div
         style={{
           marginTop: 10,
