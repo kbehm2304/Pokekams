@@ -85,10 +85,13 @@ const FORM_FR = {
 const COSTUME_TOKENS = [
   'COSTUME', 'EVENT', 'PARTY', 'HAT', 'SCARF', 'CROWN', 'HOLIDAY',
   'SPRING', 'SUMMER', 'WINTER', 'FALL', 'AUTUMN', 'TOUR', 'GO_FEST',
-  'FRAGMENT', 'ARMORED', 'FESTIVAL', 'NEW_YEAR', 'ANNIVERSARY',
+  'FRAGMENT', 'ARMORED', 'ARMOR', 'FESTIVAL', 'NEW_YEAR', 'ANNIVERSARY',
   'CAP', 'VISOR', 'SUNGLASSES', 'FLOWER', 'HALLOWEEN', 'CHRISTMAS',
   'LUNAR', 'DETECTIVE', 'FASHION', 'POP_STAR', 'ROCK_STAR', 'COACHELLA',
+  'COPY', 'CLONE', 'SAFARI', 'SPECIAL', 'BIRTHDAY', 'BACKPACK', 'SQUAD',
+  'CHERRY_BLOSSOM', 'KIMONO', 'YUKATA', 'PIKACHU_', 'EEVEE_',
 ];
+
 
 function classifyForm(rawForm) {
   const f = String(rawForm || '').trim().toUpperCase();
@@ -96,7 +99,11 @@ function classifyForm(rawForm) {
   if (f.includes('MEGA')) return { kind: 'mega', canonical: 'MEGA' };
   if (f.includes('SHADOW')) return { kind: 'shadow', canonical: 'SHADOW' };
   if (f.includes('PURIFIED')) return { kind: 'purified', canonical: 'PURIFIED' };
-  if (COSTUME_TOKENS.some((tok) => f.includes(tok))) {
+  if (
+    COSTUME_TOKENS.some((tok) => f.includes(tok)) ||
+    /\b20\d{2}\b/.test(f) ||
+    f.includes('GO_')
+  ) {
     return { kind: 'costume', canonical: f };
   }
   return { kind: 'regional', canonical: f };
@@ -870,14 +877,27 @@ export default function App() {
   }
 
   const filteredDex = useMemo(() => {
-    const q = dexSearch.trim().toLowerCase();
+    const rawQ = dexSearch.trim().toLowerCase();
+    const q = rawQ.replace(/^#/, '');
+    const isDexQuery = /^#?\d+$/.test(rawQ);
+
     return visiblePokemons.filter((p) => {
       if (onlyOwned && !ownedSet.has(p.boxKey)) return false;
       if (dexType !== 'ALL' && !p.types.includes(dexType)) return false;
-      if (q && !p.name.toLowerCase().includes(q) && !p.rawName.toLowerCase().includes(q)) return false;
-      return true;
+      if (!q) return true;
+
+      if (isDexQuery) {
+        return String(p.dex) === q || String(p.dex).startsWith(q);
+      }
+
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.rawName.toLowerCase().includes(q) ||
+        `#${p.dex}`.includes(rawQ)
+      );
     });
   }, [visiblePokemons, dexSearch, dexType, onlyOwned, ownedSet]);
+
 
   useEffect(() => {
     setDexLimit(60);
