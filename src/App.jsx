@@ -45,8 +45,8 @@ const UI_THEME = {
   ownedBg: '#3f2009',     // fond orange sombre
   ownedText: '#fed7aa',   // texte lisible sur fond orange
   badgeGold: '#fbbf24',   // or / ambre pour le compteur de possession
-  badgeGoldBg: '#451a03', // fond ambre sombre
-  badgeGoldText: '#fde68a', // texte ambre lisible
+  badgeGoldBg: '#fde68a', // fond ambre sombre
+  badgeGoldText: '#451a03', // texte ambre lisible
 };
 
 
