@@ -15,6 +15,9 @@ import {
   Repeat,
   RotateCcw,
   X,
+  Wrench,
+  Save,
+  Cloud,
 } from 'lucide-react';
 
 const ALL_TYPES = [
@@ -838,6 +841,165 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true, primarySort = '
 const STORAGE_OWNED_KEY = 'pokekams_owned_v2';
 const STORAGE_DATA_KEY = 'pokekams_pogo_cache_v1';
 const STORAGE_FR_KEY = 'pokekams_fr_cache_v1';
+function TypeChartModal({ open, onClose }) {
+  const [typeA, setTypeA] = useState('Water');
+  const [typeB, setTypeB] = useState('');
+
+  if (!open) return null;
+
+  const activeTypes = [typeA, typeB].filter(Boolean);
+  const { weak, resist } = getDefenseMultipliers(activeTypes);
+
+  const selectStyle = {
+    padding: '7px 10px',
+    borderRadius: 8,
+    border: `1px solid ${UI_THEME.border}`,
+    background: UI_THEME.inset,
+    color: '#f1f5f9',
+    fontSize: 13,
+    flex: 1,
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 50,
+        background: 'rgba(2, 6, 23, 0.78)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 12,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: 560,
+          maxHeight: '85dvh',
+          overflowY: 'auto',
+          borderRadius: 16,
+          padding: 16,
+          background: UI_THEME.surface,
+          border: `1px solid ${UI_THEME.border}`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <strong style={{ fontSize: 15 }}>Calculateur de types</strong>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              background: UI_THEME.inset,
+              border: `1px solid ${UI_THEME.border}`,
+              color: '#f1f5f9',
+              borderRadius: 8,
+              padding: '4px 8px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <select value={typeA} onChange={(e) => setTypeA(e.target.value)} style={selectStyle}>
+            {ALL_TYPES.map((t) => (
+              <option key={t} value={t}>{TYPE_FR[t]}</option>
+            ))}
+          </select>
+
+          <select value={typeB} onChange={(e) => setTypeB(e.target.value)} style={selectStyle}>
+            <option value="">Type 2 (optionnel)</option>
+            {ALL_TYPES.filter((t) => t !== typeA).map((t) => (
+              <option key={t} value={t}>{TYPE_FR[t]}</option>
+            ))}
+          </select>
+
+          {typeB && (
+            <button
+              type="button"
+              onClick={() => setTypeB('')}
+              style={{
+                padding: '7px 10px',
+                borderRadius: 8,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
+                color: UI_THEME.textMuted,
+                fontSize: 12,
+                cursor: 'pointer',
+              }}
+            >
+              Mono-type
+            </button>
+          )}
+        </div>
+
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 12,
+            background: UI_THEME.inset,
+            border: `1px solid ${UI_THEME.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            fontSize: 12,
+          }}
+        >
+          <div style={{ fontWeight: 700, color: '#f8fafc' }}>Défense ({activeTypes.map((t) => TYPE_FR[t]).join(' / ')})</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={{ color: '#f87171', fontWeight: 600 }}>Faiblesses :</span>
+            {weak.length ? weak.map(([t, v]) => <TypeBadge key={t} type={t} extra={` x${v}`} />) : <span style={{ color: '#64748b' }}>Aucune</span>}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={{ color: '#34d399', fontWeight: 600 }}>Résiste :</span>
+            {resist.length ? resist.map(([t, v]) => <TypeBadge key={t} type={t} extra={` x${v}`} />) : <span style={{ color: '#64748b' }}>Aucune</span>}
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 12,
+            background: UI_THEME.inset,
+            border: `1px solid ${UI_THEME.border}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            fontSize: 12,
+          }}
+        >
+          <div style={{ fontWeight: 700, color: '#f8fafc' }}>Attaque (STAB)</div>
+          {activeTypes.map((t) => {
+            const strengths = getOffenseStrengths([t]);
+            return (
+              <div key={t} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <TypeBadge type={t} />
+                <span style={{ color: '#94a3b8' }}>→</span>
+                {strengths.length ? (
+                  strengths.map(({ targetType, mult }) => (
+                    <TypeBadge key={targetType} type={targetType} extra={` x${mult}`} />
+                  ))
+                ) : (
+                  <span style={{ color: '#64748b' }}>Aucune faiblesse ciblée</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [tab, setTab] = useState('league');
@@ -845,7 +1007,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [rawData, setRawData] = useState(null);
   const [frNames, setFrNames] = useState({ pokemon: {}, moves: {} });
-
+  const [showToolsMenu, setShowToolsMenu] = useState(false);
+  const [showTypeChart, setShowTypeChart] = useState(false);
   const [owned, setOwned] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_OWNED_KEY);
@@ -1255,22 +1418,21 @@ export default function App() {
         <header
           style={{
             display: 'flex',
-            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            gap: 10,
             marginBottom: 14,
-            padding: 14,
+            padding: '12px 14px',
             borderRadius: 16,
             background: UI_THEME.surface,
             border: `1px solid ${UI_THEME.border}`,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <div
               style={{
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 borderRadius: 12,
                 overflow: 'hidden',
                 border: `1px solid ${UI_THEME.border}`,
@@ -1285,66 +1447,81 @@ export default function App() {
               />
             </div>
 
-            <div>
-              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f8fafc' }}>
+            <div style={{ minWidth: 0 }}>
+              <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: '#f8fafc', lineHeight: 1.15 }}>
                 PokéKams
               </h1>
-              <div style={{ fontSize: 12, color: UI_THEME.textMuted }}>
-                {data
-                  ? `${visiblePokemons.length} / ${data.pokemons.length} Pokémon • ${
-                      data.fastMoves.length + data.chargedMoves.length
-                    } attaques • MàJ ${updatedLabel}`
-                  : 'Chargement de la base PoGoAPI…'}
-              </div>
+              <button
+                type="button"
+                onClick={() => setTab('pokedex')}
+                style={{
+                  marginTop: 4,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  border: `1px solid ${UI_THEME.badgeGold}`,
+                  background: UI_THEME.badgeGoldBg,
+                  color: UI_THEME.badgeGoldText,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {ownedCount} {ownedCount > 1 ? 'Pokémons possédés' : 'Pokémon possédé'}
+              </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <button
               type="button"
-              onClick={() => setTab('pokedex')}
+              disabled
+              title="Sauvegarde cloud Supabase (bientôt disponible)"
               style={{
+                width: 38,
+                height: 38,
+                borderRadius: 10,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
+                color: '#64748b',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 6,
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: `1px solid ${UI_THEME.badgeGold}`,
-                background: UI_THEME.badgeGoldBg,
-                color: UI_THEME.badgeGoldText,
-                fontSize: 13,
-                fontWeight: 700,
-                whiteSpace: 'nowrap',
-                cursor: 'pointer',
+                justifyContent: 'center',
+                cursor: 'not-allowed',
+                opacity: 0.65,
               }}
             >
-              Tu possèdes {ownedCount} {ownedCount > 1 ? 'Pokémons' : 'Pokémon'}
+              <Cloud size={18} />
             </button>
 
             <button
               type="button"
-              onClick={() => loadData(true)}
-              disabled={loading}
+              onClick={() => setShowToolsMenu(true)}
+              aria-label="Outils"
+              title="Outils"
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 12px',
+                height: 38,
+                padding: '0 12px',
                 borderRadius: 10,
                 border: `1px solid ${UI_THEME.border}`,
                 background: UI_THEME.surfaceAlt,
                 color: '#f1f5f9',
-                cursor: loading ? 'wait' : 'pointer',
-                opacity: loading ? 0.7 : 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
                 fontSize: 13,
-                fontWeight: 500,
+                fontWeight: 600,
+                cursor: 'pointer',
               }}
             >
-              <RefreshCw size={15} />
-              {loading ? 'Synchro…' : 'Synchroniser'}
+              <Wrench size={16} />
+              <span>Outils</span>
             </button>
           </div>
         </header>
+
 
 
         {error && (
@@ -2568,6 +2745,154 @@ export default function App() {
             </div>
           </section>
         )}
+              {showToolsMenu && (
+        <div
+          onClick={() => setShowToolsMenu(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 45,
+            background: 'rgba(2, 6, 23, 0.78)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 12,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              borderRadius: 16,
+              padding: 16,
+              background: UI_THEME.surface,
+              border: `1px solid ${UI_THEME.border}`,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <strong style={{ fontSize: 15 }}>Outils</strong>
+              <button
+                type="button"
+                onClick={() => setShowToolsMenu(false)}
+                style={{
+                  background: UI_THEME.inset,
+                  border: `1px solid ${UI_THEME.border}`,
+                  color: '#f1f5f9',
+                  borderRadius: 8,
+                  padding: '4px 8px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowToolsMenu(false);
+                setShowTypeChart(true);
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
+                color: '#f8fafc',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <Shield size={18} color="#38bdf8" />
+              <div>
+                <div>Calculateur de types</div>
+                <div style={{ fontSize: 12, fontWeight: 400, color: UI_THEME.textMuted }}>
+                  Forces et faiblesses pour 1 ou 2 types
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                loadData(true);
+                setShowToolsMenu(false);
+              }}
+              disabled={loading}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
+                color: '#f8fafc',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: loading ? 'wait' : 'pointer',
+                opacity: loading ? 0.7 : 1,
+                textAlign: 'left',
+              }}
+            >
+              <RefreshCw size={18} color="#28a5a8" />
+              <div>
+                <div>{loading ? 'Synchronisation…' : 'Synchroniser la base'}</div>
+                <div style={{ fontSize: 12, fontWeight: 400, color: UI_THEME.textMuted }}>
+                  {data
+                    ? `${visiblePokemons.length} / ${data.pokemons.length} Pokémon • MàJ ${updatedLabel}`
+                    : 'Chargement de la base PoGoAPI…'}
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
+                color: '#94a3b8',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'not-allowed',
+                opacity: 0.7,
+                textAlign: 'left',
+              }}
+            >
+              <Save size={18} color="#fbbf24" />
+              <div>
+                <div>Sauvegarde (bientôt disponible)</div>
+                <div style={{ fontSize: 12, fontWeight: 400, color: '#64748b' }}>
+                  Connexion Supabase & partage de box
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <TypeChartModal open={showTypeChart} onClose={() => setShowTypeChart(false)} />
+
       </div>
     </div>
   );
