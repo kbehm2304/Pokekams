@@ -179,6 +179,13 @@ const TYPE_CHART = {
   Fairy: { weak: ['Poison', 'Steel'], resist: ['Fighting', 'Bug', 'Dark'], immune: ['Dragon'] },
 };
 
+const normalizeText = (str) =>
+  String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+
 function toSlug(name) {
   return String(name || '')
     .toLowerCase()
