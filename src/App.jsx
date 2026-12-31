@@ -44,7 +44,11 @@ const UI_THEME = {
   owned: '#f37b1f',       // orange pour les Pokémon possédés
   ownedBg: '#3f2009',     // fond orange sombre
   ownedText: '#fed7aa',   // texte lisible sur fond orange
+  badgeGold: '#fbbf24',   // or / ambre pour le compteur de possession
+  badgeGoldBg: '#451a03', // fond ambre sombre
+  badgeGoldText: '#fde68a', // texte ambre lisible
 };
+
 
 const SORT_ACCENT = {
   speed: '#28a5a8',
@@ -2172,16 +2176,19 @@ export default function App() {
                 <span
                   style={{
                     marginLeft: 'auto',
-                    padding: '4px 10px',
+                    padding: '6px 12px',
                     borderRadius: 999,
-                    background: UI_THEME.ownedBg,
-                    border: `1px solid ${UI_THEME.owned}`,
-                    color: UI_THEME.ownedText,
-                    fontWeight: 600,
+                    background: UI_THEME.badgeGoldBg,
+                    border: `1px solid ${UI_THEME.badgeGold}`,
+                    color: UI_THEME.badgeGoldText,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   Possédés : {ownedCount}
                 </span>
+
               </div>
             </div>
 
