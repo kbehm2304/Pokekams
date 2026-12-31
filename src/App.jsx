@@ -93,21 +93,70 @@ const COSTUME_TOKENS = [
 ];
 
 
+const KNOWN_NON_COSTUME_FORMS = new Set([
+  'NORMAL',
+  'ALOLA', 'ALOLAN',
+  'GALAR', 'GALARIAN',
+  'HISUI', 'HISUIAN',
+  'PALDEA', 'PALDEAN',
+  'ORIGIN', 'ALTERED', 'THERIAN', 'INCARNATE',
+  'SKY', 'LAND',
+  'SUNNY', 'RAINY', 'SNOWY',
+  'ATTACK', 'DEFENSE', 'SPEED',
+  'PLANT', 'SANDY', 'TRASH',
+  'OVERCAST', 'SUNSHINE',
+  'WEST_SEA', 'EAST_SEA',
+  'HEAT', 'WASH', 'FROST', 'FAN', 'MOW',
+  'RED_STRIPED', 'BLUE_STRIPED', 'WHITE_STRIPED',
+  'STANDARD', 'ZEN',
+  'SPRING', 'SUMMER', 'AUTUMN', 'WINTER',
+  'ORDINARY', 'RESOLUTE',
+  'ARIA', 'PIROUETTE',
+  'INCARNATE', 'THERIAN',
+  'BLACK', 'WHITE',
+  'BAILE', 'POMPOM', 'PAU', 'SENSU',
+  'MIDDAY', 'MIDNIGHT', 'DUSK',
+  'SOLO', 'SCHOOL',
+  'METEOR', 'CORE',
+  'DUSK_MANE', 'DAWN_WINGS', 'ULTRA',
+  'AMPED', 'LOW_KEY',
+  'ICE', 'NOICE',
+  'FULL_BELLY', 'HANGRY',
+  'HERO', 'ZERO',
+  'ROAMING', 'CHEST',
+  'FAMILY_OF_THREE', 'FAMILY_OF_FOUR',
+  'SINGLE_STRIKE', 'RAPID_STRIKE',
+  'ICE_RIDER', 'SHADOW_RIDER',
+  'COMPLETE', 'TEN_PERCENT', 'FIFTY_PERCENT',
+]);
+
 function classifyForm(rawForm) {
   const f = String(rawForm || '').trim().toUpperCase();
   if (!f || f === 'NORMAL') return { kind: 'normal', canonical: 'NORMAL' };
   if (f.includes('MEGA')) return { kind: 'mega', canonical: 'MEGA' };
   if (f.includes('SHADOW')) return { kind: 'shadow', canonical: 'SHADOW' };
   if (f.includes('PURIFIED')) return { kind: 'purified', canonical: 'PURIFIED' };
+
   if (
     COSTUME_TOKENS.some((tok) => f.includes(tok)) ||
-    /\b20\d{2}\b/.test(f) ||
-    f.includes('GO_')
+    f.includes('GOFEST') ||
+    f.includes('FLYING') ||
+    f.includes('DOCTOR') ||
+    f.includes('TIARA') ||
+    f.includes('ANNIV') ||
+    /20\d{2}/.test(f)
   ) {
     return { kind: 'costume', canonical: f };
   }
-  return { kind: 'regional', canonical: f };
+
+  if (KNOWN_NON_COSTUME_FORMS.has(f)) {
+    return { kind: 'regional', canonical: f };
+  }
+
+  // Filet de sécurité : les formes inconnues de Pikachu sont quasi toutes costumées
+  return { kind: 'costume', canonical: f };
 }
+
 
 const TYPE_CHART = {
   Normal: { weak: ['Fighting'], resist: [], immune: ['Ghost'] },
