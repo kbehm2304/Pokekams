@@ -44,11 +44,10 @@ const UI_THEME = {
   owned: '#f37b1f',       // orange pour les Pokémon possédés
   ownedBg: '#3f2009',     // fond orange sombre
   ownedText: '#fed7aa',   // texte lisible sur fond orange
-  badgeGold: '#fbbf24',   // or / ambre pour le compteur de possession
-  badgeGoldBg: '#fde68a', // fond ambre sombre
-  badgeGoldText: '#451a03', // texte ambre lisible
+  badgeGold: '#c084fc',   // or / ambre pour le compteur de possession
+  badgeGoldBg: '#3b0764', // fond ambre sombre
+  badgeGoldText: '#e9d5ff', // texte ambre lisible
 };
-
 
 const SORT_ACCENT = {
   speed: '#28a5a8',
