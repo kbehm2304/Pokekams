@@ -807,9 +807,9 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
   );
 }
 
-const STORAGE_OWNED_KEY = 'pokesim_owned_v2';
-const STORAGE_DATA_KEY = 'pokesim_pogo_cache_v1';
-const STORAGE_FR_KEY = 'pokesim_fr_cache_v1';
+const STORAGE_OWNED_KEY = 'pokekams_owned_v2';
+const STORAGE_DATA_KEY = 'pokekams_pogo_cache_v1';
+const STORAGE_FR_KEY = 'pokekams_fr_cache_v1';
 
 export default function App() {
   const [tab, setTab] = useState('league');
