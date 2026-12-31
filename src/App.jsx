@@ -2261,8 +2261,9 @@ export default function App() {
                   Coche les Pokémon que tu possèdes
                 </div>
                 <div style={{ fontSize: 12, color: UI_THEME.textMuted }}>
-                  {filteredDex.length} affiché{filteredDex.length > 1 ? 's' : ''}
+                  {filteredDex.length} / {data?.pokemons.length || 0} Pokémon affichés
                 </div>
+
               </div>
 
               <div style={{ position: 'relative' }}>
@@ -2853,9 +2854,12 @@ export default function App() {
                 <div>{loading ? 'Synchronisation…' : 'Synchroniser la base'}</div>
                 <div style={{ fontSize: 12, fontWeight: 400, color: UI_THEME.textMuted }}>
                   {data
-                    ? `${visiblePokemons.length} / ${data.pokemons.length} Pokémon • MàJ ${updatedLabel}`
+                    ? `${data.pokemons.length} Pokémon • ${
+                        data.fastMoves.length + data.chargedMoves.length
+                      } attaques • MàJ ${updatedLabel}`
                     : 'Chargement de la base PoGoAPI…'}
                 </div>
+
               </div>
             </button>
 
