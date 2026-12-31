@@ -2820,7 +2820,7 @@ export default function App() {
               <div>
                 <div>Forces et Faiblesses</div>
                 <div style={{ fontSize: 12, fontWeight: 400, color: UI_THEME.textMuted }}>
-                  Forces et faiblesses pour 1 ou 2 types
+                  Bien choisir son type de Pokémon
                 </div>
               </div>
             </button>
