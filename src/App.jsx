@@ -10,6 +10,10 @@ import {
   ChevronUp,
   Filter,
   Sparkles,
+  ArrowUpDown,
+  Repeat,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 
 const ALL_TYPES = [
@@ -143,6 +147,7 @@ function getOffenseStrengths(types = []) {
   }
   return results.sort((a, b) => b.mult - a.mult || a.targetType.localeCompare(b.targetType, 'fr'));
 }
+
 function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
   const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
   const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
@@ -212,6 +217,49 @@ function leadScore(pokemon) {
   return speedPart + resistBonus - weakPenalty;
 }
 
+function evaluateTrioMetrics(members = []) {
+  const coveredTypes = new Set();
+  const resistedTypes = new Set();
+  const weakCounts = new Map();
+
+  for (const p of members) {
+    if (!p) continue;
+    for (const s of getOffenseStrengths(p.types)) coveredTypes.add(s.targetType);
+    const { weak, resist } = getDefenseMultipliers(p.types);
+    for (const [t] of resist) resistedTypes.add(t);
+    for (const [t] of weak) weakCounts.set(t, (weakCounts.get(t) || 0) + 1);
+  }
+
+  let sharedWeakPenalty = 0;
+  const sharedWeaknesses = [];
+  for (const [t, count] of weakCounts.entries()) {
+    if (count === 2) {
+      sharedWeakPenalty += 14;
+      sharedWeaknesses.push({ type: t, count });
+    } else if (count >= 3) {
+      sharedWeakPenalty += 35;
+      sharedWeaknesses.push({ type: t, count });
+    }
+  }
+
+  const bestLead = [...members].sort((a, b) => leadScore(b) - leadScore(a))[0];
+  const score = Number(
+    (
+      coveredTypes.size * 12 +
+      resistedTypes.size * 2 +
+      (bestLead ? leadScore(bestLead) * 0.7 : 0) -
+      sharedWeakPenalty
+    ).toFixed(1)
+  );
+
+  return {
+    coveredCount: coveredTypes.size,
+    resistedCount: resistedTypes.size,
+    sharedWeaknesses,
+    score,
+  };
+}
+
 function recommendTeam(candidates = [], maxPool = 24, strictLead = false) {
   const pool = [];
   const seenDex = new Set();
@@ -268,7 +316,6 @@ function recommendTeam(candidates = [], maxPool = 24, strictLead = false) {
           }
         }
 
-        // Meilleur Lead parmi les 3 membres
         const ordered = [...trio].sort((a, b) => b.leadScore - a.leadScore);
         const lead = ordered[0];
 
@@ -462,6 +509,7 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
   const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo);
+
   return (
     <>
       {bestCombo && (
@@ -493,7 +541,6 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
           </div>
         </div>
       )}
-
 
       <div
         style={{
@@ -657,6 +704,12 @@ export default function App() {
   const [showTeamReco, setShowTeamReco] = useState(false);
   const [strictLead, setStrictLead] = useState(false);
 
+  // Trio : remplacement manuel par slot + accordéon par slot
+  const [teamOverrides, setTeamOverrides] = useState({});
+  const [replacingSlot, setReplacingSlot] = useState(null);
+  const [replaceQuery, setReplaceQuery] = useState('');
+  const [expandedTeamSlot, setExpandedTeamSlot] = useState(null);
+
   function toggleSortCriterion(id) {
     setSortQueue((prev) => {
       if (prev.includes(id)) {
@@ -666,13 +719,17 @@ export default function App() {
       return [...prev, id];
     });
   }
+
   const [leagueOwnedOnly, setLeagueOwnedOnly] = useState(true);
   const [expandedLeagueId, setExpandedLeagueId] = useState(null);
   const [expandedDexId, setExpandedDexId] = useState(null);
   const [dexLimit, setDexLimit] = useState(60);
-  
+
+  // Attaques PvP : tri par EPT, DPT, dégâts, énergie + sens
   const [moveKind, setMoveKind] = useState('fast');
   const [moveSearch, setMoveSearch] = useState('');
+  const [moveSortBy, setMoveSortBy] = useState('name');
+  const [moveSortDir, setMoveSortDir] = useState('desc');
   const [expandedMove, setExpandedMove] = useState(null);
   const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
 
@@ -754,7 +811,7 @@ export default function App() {
     );
   }
 
-    function setOwnedForKeys(keys, shouldOwn) {
+  function setOwnedForKeys(keys, shouldOwn) {
     const targetSet = new Set(keys);
     setOwned((prev) => {
       if (shouldOwn) {
@@ -791,7 +848,8 @@ export default function App() {
       return true;
     });
   }, [visiblePokemons, dexSearch, dexType, onlyOwned, ownedSet]);
-    useEffect(() => {
+
+  useEffect(() => {
     setDexLimit(60);
   }, [dexSearch, dexType, onlyOwned, showCostumes, showShadowPurified, showMega]);
 
@@ -838,7 +896,7 @@ export default function App() {
           weakCount,
           resistCount,
           strengthCount,
-          bestCombo
+          bestCombo,
         };
       });
 
@@ -861,23 +919,89 @@ export default function App() {
 
     return list;
   }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet, allowEliteCombo]);
-  
+
+  // Réinitialise les remplacements manuels si le pool de ligue change
+  useEffect(() => {
+    setTeamOverrides({});
+    setReplacingSlot(null);
+    setExpandedTeamSlot(null);
+  }, [leagueOwnedOnly, leagueTypes, strictLead, allowEliteCombo, showCostumes, showShadowPurified, showMega]);
+
   const recommendedTeam = useMemo(
     () => recommendTeam(leagueResults, 24, strictLead),
     [leagueResults, strictLead]
   );
 
+  const activeTeam = useMemo(() => {
+    if (!recommendedTeam) return null;
+    const byId = new Map(leagueResults.map((p) => [p.id, p]));
+    const members = recommendedTeam.members.map((baseMember, idx) => {
+      const overrideId = teamOverrides[idx];
+      if (overrideId && byId.has(overrideId)) return byId.get(overrideId);
+      return baseMember;
+    });
+    const hasOverrides = Object.keys(teamOverrides).length > 0;
+    const metrics = hasOverrides
+      ? evaluateTrioMetrics(members)
+      : {
+          coveredCount: recommendedTeam.coveredCount,
+          resistedCount: recommendedTeam.resistedCount,
+          sharedWeaknesses: recommendedTeam.sharedWeaknesses,
+          score: recommendedTeam.score,
+        };
+    return {
+      members,
+      hasOverrides,
+      ...metrics,
+    };
+  }, [recommendedTeam, leagueResults, teamOverrides]);
+
+  const replacementCandidates = useMemo(() => {
+    if (replacingSlot === null || !activeTeam) return [];
+    const otherIds = new Set(
+      activeTeam.members.filter((_, idx) => idx !== replacingSlot).map((m) => m.id)
+    );
+    const q = replaceQuery.trim().toLowerCase();
+    return leagueResults
+      .filter((p) => !otherIds.has(p.id))
+      .filter((p) => !q || p.name.toLowerCase().includes(q) || String(p.dex).includes(q))
+      .slice(0, 25);
+  }, [replacingSlot, activeTeam, leagueResults, replaceQuery]);
+
+  function handleMoveSortClick(metric) {
+    if (moveSortBy === metric) {
+      setMoveSortDir((d) => (d === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setMoveSortBy(metric);
+      setMoveSortDir(metric === 'name' ? 'asc' : 'desc');
+    }
+    setExpandedMove(null);
+  }
+
   const filteredMoves = useMemo(() => {
     if (!data) return [];
     const base = moveKind === 'fast' ? data.fastMoves : data.chargedMoves;
     const q = moveSearch.trim().toLowerCase();
-    return base.filter(
+    const list = base.filter(
       (m) =>
         !q ||
         m.name.toLowerCase().includes(q) ||
         m.rawName.toLowerCase().includes(q)
     );
-  }, [data, moveKind, moveSearch]);
+
+    const factor = moveSortDir === 'asc' ? 1 : -1;
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (moveSortBy === 'name') {
+        return a.name.localeCompare(b.name, 'fr') * factor;
+      }
+      const valA = Number(a[moveSortBy] ?? -Infinity);
+      const valB = Number(b[moveSortBy] ?? -Infinity);
+      if (valA !== valB) return (valA - valB) * factor;
+      return a.name.localeCompare(b.name, 'fr');
+    });
+    return sorted;
+  }, [data, moveKind, moveSearch, moveSortBy, moveSortDir]);
 
   const learnersByMove = useMemo(() => {
     if (!data || !expandedMove) return [];
@@ -903,11 +1027,11 @@ export default function App() {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: '#0b1120',
         color: '#f1f5f9',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        padding: '16px',
+        padding: 'max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))',
       }}
     >
       <div style={{ maxWidth: 960, margin: '0 auto' }}>
@@ -918,8 +1042,8 @@ export default function App() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
-            marginBottom: 16,
-            padding: 16,
+            marginBottom: 14,
+            padding: 14,
             borderRadius: 16,
             background: '#111827',
             border: '1px solid #1e293b',
@@ -975,7 +1099,7 @@ export default function App() {
         {error && (
           <div
             style={{
-              marginBottom: 16,
+              marginBottom: 14,
               padding: 12,
               borderRadius: 12,
               background: '#450a0a',
@@ -993,7 +1117,7 @@ export default function App() {
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 8,
-            marginBottom: 16,
+            marginBottom: 14,
           }}
         >
           {[
@@ -1091,7 +1215,7 @@ export default function App() {
                 }}
               >
                 <strong style={{ fontSize: 14 }}>Types autorisés dans la ligue</strong>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
                     <input
                       type="checkbox"
@@ -1235,8 +1359,8 @@ export default function App() {
                   )}
                 </div>
               </div>
-
             </div>
+
             <div
               style={{
                 padding: 14,
@@ -1256,18 +1380,19 @@ export default function App() {
               >
                 <div>
                   <strong style={{ fontSize: 14 }}>Proposition d'équipe (trio équilibré)</strong>
-                  {recommendedTeam && (
+                  {activeTeam && (
                     <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-                      Couverture {recommendedTeam.coveredCount}/18 •{' '}
-                      {recommendedTeam.sharedWeaknesses.length === 0
+                      Couverture {activeTeam.coveredCount}/18 •{' '}
+                      {activeTeam.sharedWeaknesses.length === 0
                         ? 'Aucune faiblesse partagée'
-                        : `${recommendedTeam.sharedWeaknesses.length} faiblesse(s) commune(s)`}{' '}
-                      • score {recommendedTeam.score}
+                        : `${activeTeam.sharedWeaknesses.length} faiblesse(s) commune(s)`}{' '}
+                      • score {activeTeam.score}
+                      {activeTeam.hasOverrides ? ' • modifié' : ''}
                     </div>
                   )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
                     <input
                       type="checkbox"
@@ -1277,9 +1402,34 @@ export default function App() {
                     Lead ≤ 2 faiblesses
                   </label>
 
+                  {activeTeam?.hasOverrides && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTeamOverrides({});
+                        setReplacingSlot(null);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '6px 9px',
+                        borderRadius: 8,
+                        border: '1px solid #475569',
+                        background: '#0f172a',
+                        color: '#cbd5e1',
+                        fontSize: 12,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RotateCcw size={13} />
+                      Réinitialiser
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    disabled={!recommendedTeam}
+                    disabled={!activeTeam}
                     onClick={() => setShowTeamReco((v) => !v)}
                     style={{
                       padding: '6px 12px',
@@ -1288,11 +1438,11 @@ export default function App() {
                       background: showTeamReco ? '#083344' : '#0f172a',
                       color: '#67e8f9',
                       fontSize: 12,
-                      cursor: recommendedTeam ? 'pointer' : 'not-allowed',
-                      opacity: recommendedTeam ? 1 : 0.5,
+                      cursor: activeTeam ? 'pointer' : 'not-allowed',
+                      opacity: activeTeam ? 1 : 0.5,
                     }}
                   >
-                    {recommendedTeam
+                    {activeTeam
                       ? showTeamReco
                         ? 'Masquer le trio'
                         : 'Afficher le trio'
@@ -1301,32 +1451,35 @@ export default function App() {
                 </div>
               </div>
 
-              {showTeamReco && recommendedTeam && (
+              {showTeamReco && activeTeam && (
                 <div
                   style={{
                     marginTop: 12,
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
                     gap: 10,
                   }}
                 >
-                  {recommendedTeam.members.map((m, idx) => {
+                  {activeTeam.members.map((m, idx) => {
                     const roles = ['Lead', 'Safe swap', 'Closer'];
                     const turnsLabel = Number.isFinite(m.turnsToCharge) ? `${m.turnsToCharge}t` : '—';
+                    const isExpanded = expandedTeamSlot === idx;
+                    const isReplacing = replacingSlot === idx;
+
                     return (
                       <div
-                        key={m.id}
+                        key={`${idx}-${m.id}`}
                         style={{
                           padding: 12,
                           borderRadius: 12,
                           background: '#0f172a',
-                          border: '1px solid #334155',
+                          border: isExpanded || isReplacing ? '1px solid #06b6d4' : '1px solid #334155',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 6,
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                           <span style={{ fontSize: 11, color: '#67e8f9', fontWeight: 700 }}>
                             {roles[idx] || `#${idx + 1}`}
                           </span>
@@ -1334,17 +1487,138 @@ export default function App() {
                             #{m.dex} • {turnsLabel} • {m.weakCount ?? 0} faibl.
                           </span>
                         </div>
+
                         <div style={{ fontWeight: 700, fontSize: 14 }}>{m.name}</div>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {m.types.map((t) => (
                             <TypeBadge key={t} type={t} />
                           ))}
                         </div>
+
                         {m.bestCombo && (
                           <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>
                             {m.bestCombo.fast.name} + {m.bestCombo.charged.name}
                             {m.bestCombo.usesElite ? ' (Élite)' : ''}
                           </div>
+                        )}
+
+                        <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedTeamSlot(isExpanded ? null : idx)}
+                            style={{
+                              flex: 1,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 4,
+                              padding: '5px 8px',
+                              borderRadius: 8,
+                              border: '1px solid #334155',
+                              background: '#1e293b',
+                              color: '#e2e8f0',
+                              fontSize: 12,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            {isExpanded ? 'Replier' : 'Détails'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplacingSlot(isReplacing ? null : idx);
+                              setReplaceQuery('');
+                            }}
+                            style={{
+                              flex: 1,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 4,
+                              padding: '5px 8px',
+                              borderRadius: 8,
+                              border: '1px solid #0e7490',
+                              background: isReplacing ? '#083344' : '#0f172a',
+                              color: '#67e8f9',
+                              fontSize: 12,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isReplacing ? <X size={14} /> : <Repeat size={14} />}
+                            {isReplacing ? 'Fermer' : 'Remplacer'}
+                          </button>
+                        </div>
+
+                        {isReplacing && (
+                          <div
+                            style={{
+                              marginTop: 6,
+                              padding: 8,
+                              borderRadius: 10,
+                              background: '#111827',
+                              border: '1px solid #1e293b',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 6,
+                            }}
+                          >
+                            <input
+                              value={replaceQuery}
+                              onChange={(e) => setReplaceQuery(e.target.value)}
+                              placeholder="Filtrer un remplaçant..."
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                padding: '6px 8px',
+                                borderRadius: 8,
+                                border: '1px solid #334155',
+                                background: '#0f172a',
+                                color: '#f1f5f9',
+                                fontSize: 12,
+                              }}
+                            />
+                            <div style={{ maxHeight: 180, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              {replacementCandidates.map((cand) => (
+                                <button
+                                  key={cand.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setTeamOverrides((prev) => ({ ...prev, [idx]: cand.id }));
+                                    setReplacingSlot(null);
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '6px 8px',
+                                    borderRadius: 8,
+                                    border: '1px solid #1e293b',
+                                    background: '#0f172a',
+                                    color: '#e2e8f0',
+                                    fontSize: 12,
+                                    cursor: 'pointer',
+                                    textAlign: 'left',
+                                  }}
+                                >
+                                  <span>#{cand.dex} {cand.name}</span>
+                                  <span style={{ color: '#94a3b8', fontSize: 11 }}>
+                                    {Number.isFinite(cand.turnsToCharge) ? `${cand.turnsToCharge}t` : '—'} • {cand.weakCount}f
+                                  </span>
+                                </button>
+                              ))}
+                              {replacementCandidates.length === 0 && (
+                                <div style={{ fontSize: 12, color: '#64748b', padding: 4 }}>
+                                  Aucun candidat compatible.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {isExpanded && (
+                          <PokemonDetails pokemon={m} data={data} allowEliteCombo={allowEliteCombo} />
                         )}
                       </div>
                     );
@@ -1475,13 +1749,11 @@ export default function App() {
                           )}
                         </div>
 
-
                         {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} color="#94a3b8" />}
                       </div>
                     </button>
 
                     {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
-
                   </div>
                 );
               })}
@@ -1555,7 +1827,7 @@ export default function App() {
                 </label>
               </div>
 
-                           <div
+              <div
                 style={{
                   display: 'flex',
                   flexWrap: 'wrap',
@@ -1714,12 +1986,11 @@ export default function App() {
                     </div>
 
                     {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
-
                   </div>
                 );
-
               })}
             </div>
+
             {filteredDex.length > dexLimit && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 4 }}>
                 <button
@@ -1754,7 +2025,6 @@ export default function App() {
                 </button>
               </div>
             )}
-
           </section>
         )}
 
@@ -1776,6 +2046,7 @@ export default function App() {
                   onClick={() => {
                     setMoveKind('fast');
                     setExpandedMove(null);
+                    if (moveSortBy === 'ept') setMoveSortBy('name');
                   }}
                   style={{
                     flex: 1,
@@ -1795,6 +2066,7 @@ export default function App() {
                   onClick={() => {
                     setMoveKind('charged');
                     setExpandedMove(null);
+                    if (moveSortBy === 'ept') setMoveSortBy('energy');
                   }}
                   style={{
                     flex: 1,
@@ -1810,6 +2082,40 @@ export default function App() {
                 >
                   Chargées ({data?.chargedMoves.length || 0})
                 </button>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span style={{ fontSize: 12, color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <ArrowUpDown size={13} /> Trier :
+                </span>
+                {[
+                  ...(moveKind === 'fast' ? [{ id: 'ept', label: 'EPT' }] : []),
+                  ...(moveKind === 'fast' ? [{ id: 'dpt', label: 'DPT' }] : []),
+                  { id: 'power', label: 'Dégâts' },
+                  { id: 'energy', label: 'Énergie' },
+                  { id: 'name', label: 'Nom' },
+                ].map((opt) => {
+                  const active = moveSortBy === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleMoveSortClick(opt.id)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: 8,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        border: active ? '1px solid #06b6d4' : '1px solid #334155',
+                        background: active ? '#083344' : '#0f172a',
+                        color: active ? '#67e8f9' : '#cbd5e1',
+                        fontWeight: active ? 600 : 400,
+                      }}
+                    >
+                      {opt.label} {active ? (moveSortDir === 'desc' ? '▼' : '▲') : ''}
+                    </button>
+                  );
+                })}
               </div>
 
               <input
