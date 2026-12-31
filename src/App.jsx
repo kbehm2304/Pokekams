@@ -777,6 +777,7 @@ export default function App() {
   });
 
   const [showNormal, setShowNormal] = useState(true);
+  const [showRegional, setShowRegional] = useState(true);
   const [showCostumes, setShowCostumes] = useState(false);
   const [showShadowPurified, setShowShadowPurified] = useState(true);
   const [showMega, setShowMega] = useState(true);
@@ -884,6 +885,7 @@ export default function App() {
     if (!data) return [];
     return data.pokemons.filter((p) => {
       if (p.formKind === 'normal' && !showNormal) return false;
+      if (p.formKind === 'regional' && !showRegional) return false;
       if (p.formKind === 'costume' && !showCostumes) return false;
       if ((p.formKind === 'shadow' || p.formKind === 'purified') && !showShadowPurified) {
         return false;
@@ -891,7 +893,7 @@ export default function App() {
       if (p.formKind === 'mega' && !showMega) return false;
       return true;
     });
-  }, [data, showNormal, showCostumes, showShadowPurified, showMega]);
+  }, [data, showNormal, showRegional, showCostumes, showShadowPurified, showMega]);
 
 
   function toggleOwned(boxKey) {
@@ -953,7 +955,7 @@ export default function App() {
 
   useEffect(() => {
     setDexLimit(60);
-  }, [dexSearch, dexType, onlyOwned, showNormal, showCostumes, showShadowPurified, showMega]);
+  }, [dexSearch, dexType, onlyOwned, showNormal, showRegional, showCostumes, showShadowPurified, showMega]);
 
   const leagueResults = useMemo(() => {
     if (!data) return [];
@@ -1310,12 +1312,22 @@ export default function App() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input
               type="checkbox"
+              checked={showRegional}
+              onChange={(e) => setShowRegional(e.target.checked)}
+              style={{ accentColor: '#28a5a8' }}
+            />
+            Régionales / Autres
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
               checked={showShadowPurified}
               onChange={(e) => setShowShadowPurified(e.target.checked)}
               style={{ accentColor: '#28a5a8' }}
             />
             Obscur / Purifié
           </label>
+
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input
