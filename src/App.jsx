@@ -1055,14 +1055,19 @@ export default function App() {
                 width: 44,
                 height: 44,
                 borderRadius: 12,
-                background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                overflow: 'hidden',
+                border: '1px solid #334155',
+                background: '#0f172a',
+                flexShrink: 0,
               }}
             >
-              <Swords size={22} color="#fff" />
+              <img
+                src="./icons/icon-192.png"
+                alt="PokéSim PvP"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
             </div>
+
             <div>
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>PokéSim PvP</h1>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
