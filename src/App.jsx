@@ -2044,6 +2044,23 @@ export default function App() {
                 gap: 10,
               }}
             >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc' }}>
+                  Coche les Pokémon que tu possèdes
+                </div>
+                <div style={{ fontSize: 12, color: UI_THEME.textMuted }}>
+                  {filteredDex.length} affiché{filteredDex.length > 1 ? 's' : ''}
+                </div>
+              </div>
+
               <div style={{ position: 'relative' }}>
                 <Search
                   size={16}
@@ -2078,7 +2095,16 @@ export default function App() {
                   ))}
                 </select>
 
-                <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
+                <label
+                  style={{
+                    fontSize: 13,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    color: UI_THEME.textMuted,
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={onlyOwned}
@@ -2095,12 +2121,11 @@ export default function App() {
                   flexWrap: 'wrap',
                   gap: 8,
                   alignItems: 'center',
-                  paddingTop: 6,
+                  paddingTop: 8,
                   borderTop: `1px solid ${UI_THEME.border}`,
                   fontSize: 12,
                 }}
               >
-                <span style={{ color: UI_THEME.textMuted }}>Filtre ({filteredDex.length}) :</span>
                 <button
                   type="button"
                   onClick={() => setOwnedForKeys(filteredDex.map((p) => p.boxKey), true)}
@@ -2143,8 +2168,23 @@ export default function App() {
                 >
                   Inverser
                 </button>
+
+                <span
+                  style={{
+                    marginLeft: 'auto',
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: UI_THEME.ownedBg,
+                    border: `1px solid ${UI_THEME.owned}`,
+                    color: UI_THEME.ownedText,
+                    fontWeight: 600,
+                  }}
+                >
+                  Possédés : {ownedCount}
+                </span>
               </div>
             </div>
+
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredDex.slice(0, dexLimit).map((p) => {
