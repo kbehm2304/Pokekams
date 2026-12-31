@@ -1300,29 +1300,53 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => loadData(true)}
-            disabled={loading}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: `1px solid ${UI_THEME.border}`,
-              background: UI_THEME.surfaceAlt,
-              color: '#f1f5f9',
-              cursor: loading ? 'wait' : 'pointer',
-              opacity: loading ? 0.7 : 1,
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            <RefreshCw size={15} />
-            {loading ? 'Synchro…' : 'Synchroniser'}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setTab('pokedex')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: `1px solid ${UI_THEME.badgeGold}`,
+                background: UI_THEME.badgeGoldBg,
+                color: UI_THEME.badgeGoldText,
+                fontSize: 13,
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+              }}
+            >
+              Tu possèdes {ownedCount} {ownedCount > 1 ? 'Pokémons' : 'Pokémon'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => loadData(true)}
+              disabled={loading}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.surfaceAlt,
+                color: '#f1f5f9',
+                cursor: loading ? 'wait' : 'pointer',
+                opacity: loading ? 0.7 : 1,
+                fontSize: 13,
+                fontWeight: 500,
+              }}
+            >
+              <RefreshCw size={15} />
+              {loading ? 'Synchro…' : 'Synchroniser'}
+            </button>
+          </div>
         </header>
+
 
         {error && (
           <div
@@ -2172,26 +2196,8 @@ export default function App() {
                 >
                   Inverser
                 </button>
-
-                <span
-                  style={{
-                    marginLeft: 'auto',
-                    padding: '6px 12px',
-                    borderRadius: 999,
-                    background: UI_THEME.badgeGoldBg,
-                    border: `1px solid ${UI_THEME.badgeGold}`,
-                    color: UI_THEME.badgeGoldText,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Possédés : {ownedCount}
-                </span>
-
               </div>
             </div>
-
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {filteredDex.slice(0, dexLimit).map((p) => {
