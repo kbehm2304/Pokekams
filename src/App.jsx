@@ -776,6 +776,7 @@ export default function App() {
     }
   });
 
+  const [showNormal, setShowNormal] = useState(true);
   const [showCostumes, setShowCostumes] = useState(false);
   const [showShadowPurified, setShowShadowPurified] = useState(true);
   const [showMega, setShowMega] = useState(true);
@@ -882,6 +883,7 @@ export default function App() {
   const visiblePokemons = useMemo(() => {
     if (!data) return [];
     return data.pokemons.filter((p) => {
+      if (p.formKind === 'normal' && !showNormal) return false;
       if (p.formKind === 'costume' && !showCostumes) return false;
       if ((p.formKind === 'shadow' || p.formKind === 'purified') && !showShadowPurified) {
         return false;
@@ -889,7 +891,8 @@ export default function App() {
       if (p.formKind === 'mega' && !showMega) return false;
       return true;
     });
-  }, [data, showCostumes, showShadowPurified, showMega]);
+  }, [data, showNormal, showCostumes, showShadowPurified, showMega]);
+
 
   function toggleOwned(boxKey) {
     setOwned((prev) =>
@@ -950,7 +953,7 @@ export default function App() {
 
   useEffect(() => {
     setDexLimit(60);
-  }, [dexSearch, dexType, onlyOwned, showCostumes, showShadowPurified, showMega]);
+  }, [dexSearch, dexType, onlyOwned, showNormal, showCostumes, showShadowPurified, showMega]);
 
   const leagueResults = useMemo(() => {
     if (!data) return [];
@@ -1023,7 +1026,7 @@ export default function App() {
     setTeamOverrides({});
     setReplacingSlot(null);
     setExpandedTeamSlot(null);
-  }, [leagueOwnedOnly, leagueTypes, strictLead, allowEliteCombo, showCostumes, showShadowPurified, showMega]);
+  }, [leagueOwnedOnly, leagueTypes, strictLead, allowEliteCombo, showNormal, showCostumes, showShadowPurified, showMega]);
 
   const recommendedTeam = useMemo(
     () => recommendTeam(leagueResults, 24, strictLead),
@@ -1298,12 +1301,22 @@ export default function App() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input
               type="checkbox"
+              checked={showNormal}
+              onChange={(e) => setShowNormal(e.target.checked)}
+              style={{ accentColor: '#28a5a8' }}
+            />
+            Classiques
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
               checked={showShadowPurified}
               onChange={(e) => setShowShadowPurified(e.target.checked)}
               style={{ accentColor: '#28a5a8' }}
             />
             Obscur / Purifié
           </label>
+
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input
               type="checkbox"
