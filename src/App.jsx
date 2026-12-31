@@ -351,15 +351,55 @@ function evaluateTrioMetrics(members = []) {
   };
 }
 
-function recommendTeam(candidates = [], maxPool = 24, strictLead = false) {
-  const pool = [];
-  const seenDex = new Set();
+function getFormPriority(formKind) {
+  if (formKind === 'normal') return 0;
+  if (formKind === 'regional') return 1;
+  if (formKind === 'shadow' || formKind === 'purified') return 2;
+  if (formKind === 'mega') return 3;
+  if (formKind === 'costume') return 4;
+  return 5;
+}
+
+function getMovesetSignature(p) {
+  const types = [...(p.types || [])].sort().join(',');
+  const fast = [...(p.fastMoves || [])].sort().join(',');
+  const charged = [...(p.chargedMoves || [])].sort().join(',');
+  return `${types}|${fast}|${charged}`;
+}
+
+function dedupeFormsForTeam(candidates = []) {
+  const byGroup = new Map();
+
   for (const p of candidates) {
-    if (seenDex.has(p.dex)) continue;
-    seenDex.add(p.dex);
-    pool.push(p);
-    if (pool.length >= maxPool) break;
+    const sig = p.formKind === 'regional' ? getMovesetSignature(p) : 'BASE';
+    const key = `${p.dex}__${sig}`;
+    const existing = byGroup.get(key);
+
+    if (!existing || getFormPriority(p.formKind) < getFormPriority(existing.formKind)) {
+      byGroup.set(key, p);
+    }
   }
+
+  const chosenIds = new Set(Array.from(byGroup.values()).map((p) => p.id));
+  const seenKeys = new Set();
+  const result = [];
+
+  for (const p of candidates) {
+    if (!chosenIds.has(p.id)) continue;
+    const sig = p.formKind === 'regional' ? getMovesetSignature(p) : 'BASE';
+    const key = `${p.dex}__${sig}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    result.push(p);
+  }
+
+  return result;
+}
+
+
+function recommendTeam(candidates = [], maxPool = 24, strictLead = false) {
+  const deduped = dedupeFormsForTeam(candidates);
+  const pool = deduped.slice(0, maxPool);
 
   if (pool.length < 3) return null;
 
@@ -1050,7 +1090,8 @@ export default function App() {
     setTeamOverrides({});
     setReplacingSlot(null);
     setExpandedTeamSlot(null);
-  }, [leagueOwnedOnly, leagueTypes, strictLead, allowEliteCombo, showNormal, showCostumes, showShadowPurified, showMega]);
+  }, [leagueOwnedOnly, leagueTypes, strictLead, allowEliteCombo, showNormal, showRegional, showCostumes, showShadowPurified, showMega]);
+
 
   const recommendedTeam = useMemo(
     () => recommendTeam(leagueResults, 24, strictLead),
@@ -1086,19 +1127,17 @@ export default function App() {
     const otherIds = new Set(
       activeTeam.members.filter((_, idx) => idx !== replacingSlot).map((m) => m.id)
     );
-    const q = replaceQuery.trim().toLowerCase();
+    const normQ = normalizeText(replaceQuery.trim());
     return leagueResults
       .filter((p) => !otherIds.has(p.id))
-      const normQ = normalizeText(q);
-      // dans le .filter() :
       .filter(
         (p) =>
           !normQ ||
           normalizeText(p.name).includes(normQ) ||
           String(p.dex).includes(normQ)
       )
-
       .slice(0, 25);
+
   }, [replacingSlot, activeTeam, leagueResults, replaceQuery]);
 
   function handleMoveSortClick(metric) {
