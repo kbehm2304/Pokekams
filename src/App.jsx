@@ -2101,7 +2101,7 @@ export default function App() {
                     cursor: 'pointer',
                   }}
                 >
-                  Inverser (pratique s'il en manque ~100)
+                  Inverser
                 </button>
               </div>
             </div>
