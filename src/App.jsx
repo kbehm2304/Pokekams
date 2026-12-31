@@ -891,7 +891,7 @@ function TypeChartModal({ open, onClose }) {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: 15 }}>Calculateur de types</strong>
+          <strong style={{ fontSize: 15 }}>Forces et Faiblesses</strong>
           <button
             type="button"
             onClick={onClose}
@@ -1455,15 +1455,15 @@ export default function App() {
                 type="button"
                 onClick={() => setTab('pokedex')}
                 style={{
-                  marginTop: 4,
+                  marginTop: 5,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  padding: '2px 8px',
+                  padding: '4px 10px',
                   borderRadius: 999,
                   border: `1px solid ${UI_THEME.badgeGold}`,
                   background: UI_THEME.badgeGoldBg,
                   color: UI_THEME.badgeGoldText,
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: 700,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -2817,7 +2817,7 @@ export default function App() {
             >
               <Shield size={18} color="#38bdf8" />
               <div>
-                <div>Calculateur de types</div>
+                <div>Forces et Faiblesses</div>
                 <div style={{ fontSize: 12, fontWeight: 400, color: UI_THEME.textMuted }}>
                   Forces et faiblesses pour 1 ou 2 types
                 </div>
