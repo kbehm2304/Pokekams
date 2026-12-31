@@ -873,15 +873,7 @@ export default function App() {
   const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
 
   const ownedSet = useMemo(() => new Set(owned), [owned]);
-  const ownedCount = useMemo(() => {
-    if (!data) return owned.length;
-    const validKeys = new Set(data.pokemons.map((p) => p.boxKey));
-    let count = 0;
-    for (const key of ownedSet) {
-      if (validKeys.has(key)) count += 1;
-    }
-    return count;
-  }, [data, ownedSet, owned.length]);
+  const ownedCount = ownedSet.size;
 
   useEffect(() => {
     try {
