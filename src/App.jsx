@@ -873,8 +873,7 @@ export default function App() {
   const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
 
   const ownedSet = useMemo(() => new Set(owned), [owned]);
-  const ownedCount = ownedSet.size;
-
+  
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_OWNED_KEY, JSON.stringify(owned));
@@ -932,6 +931,16 @@ export default function App() {
   }, []);
 
   const data = useMemo(() => normalizePoGoData(rawData, frNames), [rawData, frNames]);
+
+  const ownedCount = useMemo(() => {
+    if (!data) return ownedSet.size;
+    const validKeys = new Set(data.pokemons.map((p) => p.boxKey));
+    let count = 0;
+    for (const key of ownedSet) {
+      if (validKeys.has(key)) count += 1;
+    }
+    return count;
+  }, [data, ownedSet]);
 
   const visiblePokemons = useMemo(() => {
     if (!data) return [];
