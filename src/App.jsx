@@ -1172,9 +1172,9 @@ export default function App() {
           }}
         >
           {[
-            { id: 'league', label: 'Ligue & Tri', icon: Filter },
-            { id: 'pokedex', label: `Mon Pokédex (${owned.length})`, icon: Shield },
-            { id: 'moves', label: 'Attaques PvP', icon: Zap },
+            { id: 'league', label: 'Equipe', icon: Filter },
+            { id: 'pokedex', label: `Pokémons (${owned.length})`, icon: Shield },
+            { id: 'moves', label: 'Attaques', icon: Zap },
           ].map(({ id, label, icon: Icon }) => {
             const active = tab === id;
             return (
