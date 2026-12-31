@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Swords,
   Shield,
   Zap,
   RefreshCw,
@@ -47,6 +46,8 @@ const SORT_ACCENT = {
   max_resist: '#34d399',
   max_strength: '#fbbf24',
 };
+
+const ROLE_ACCENT = ['#22d3ee', '#38bdf8', '#c084fc'];
 
 const TYPE_COLORS = {
   Normal: '#9ca3af', Fire: '#f97316', Water: '#3b82f6', Electric: '#eab308',
@@ -536,7 +537,7 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
             marginTop: 10,
             padding: 10,
             borderRadius: 10,
-            background: '#083344',
+            background: '#0d3b4e',
             border: '1px solid #0e7490',
             display: 'flex',
             flexWrap: 'wrap',
@@ -565,7 +566,8 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
           marginTop: 10,
           padding: 10,
           borderRadius: 10,
-          background: '#0f172a',
+          background: UI_THEME.inset,
+          border: `1px solid ${UI_THEME.border}`,
           display: 'flex',
           flexDirection: 'column',
           gap: 6,
@@ -601,7 +603,8 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
           marginTop: 10,
           padding: 10,
           borderRadius: 10,
-          background: '#0f172a',
+          background: UI_THEME.inset,
+          border: `1px solid ${UI_THEME.border}`,
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
@@ -625,12 +628,12 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 8,
-                    background: '#1e293b',
+                    background: UI_THEME.surfaceAlt,
                     border: isElite
                       ? '1px solid #a855f7'
                       : stab
                       ? '1px solid #f59e0b'
-                      : '1px solid #334155',
+                      : `1px solid ${UI_THEME.border}`,
                   }}
                 >
                   {m.name}
@@ -663,12 +666,12 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 8,
-                    background: '#1e293b',
+                    background: UI_THEME.surfaceAlt,
                     border: isElite
                       ? '1px solid #a855f7'
                       : stab
                       ? '1px solid #f59e0b'
-                      : '1px solid #334155',
+                      : `1px solid ${UI_THEME.border}`,
                   }}
                 >
                   {m.name}
@@ -938,7 +941,6 @@ export default function App() {
     return list;
   }, [data, visiblePokemons, leagueOwnedOnly, leagueTypes, sortQueue, ownedSet, allowEliteCombo]);
 
-  // Réinitialise les remplacements manuels si le pool de ligue change
   useEffect(() => {
     setTeamOverrides({});
     setReplacingSlot(null);
@@ -1042,17 +1044,31 @@ export default function App() {
       })
     : 'En attente';
 
+  const leagueAccent = SORT_ACCENT[sortQueue[0]] || '#22d3ee';
+
+  const inputStyle = {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '8px 12px',
+    borderRadius: 10,
+    border: `1px solid ${UI_THEME.border}`,
+    background: UI_THEME.inset,
+    color: '#f1f5f9',
+    fontSize: 14,
+  };
+
   return (
     <div
       style={{
         minHeight: '100dvh',
-        background: '#0b1120',
+        background: UI_THEME.bg,
         color: '#f1f5f9',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        padding: 'max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))',
+        padding:
+          'max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))',
       }}
     >
-      <div style={{ maxWidth: 960, margin: '0 auto' }}>
+      <div style={{ maxWidth: 960, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
         <header
           style={{
             display: 'flex',
@@ -1124,7 +1140,6 @@ export default function App() {
           </button>
         </header>
 
-
         {error && (
           <div
             style={{
@@ -1182,7 +1197,6 @@ export default function App() {
                   {label}
                 </span>
               </button>
-
             );
           })}
         </nav>
@@ -1202,12 +1216,13 @@ export default function App() {
             color: UI_THEME.textMuted,
           }}
         >
-          <span style={{ color: '#94a3b8', fontWeight: 600 }}>Variantes :</span>
+          <span style={{ color: UI_THEME.textMuted, fontWeight: 600 }}>Variantes :</span>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={showShadowPurified}
               onChange={(e) => setShowShadowPurified(e.target.checked)}
+              style={{ accentColor: '#22d3ee' }}
             />
             Obscur / Purifié
           </label>
@@ -1216,6 +1231,7 @@ export default function App() {
               type="checkbox"
               checked={showMega}
               onChange={(e) => setShowMega(e.target.checked)}
+              style={{ accentColor: '#22d3ee' }}
             />
             Méga
           </label>
@@ -1224,6 +1240,7 @@ export default function App() {
               type="checkbox"
               checked={showCostumes}
               onChange={(e) => setShowCostumes(e.target.checked)}
+              style={{ accentColor: '#22d3ee' }}
             />
             Formes costumées
           </label>
@@ -1235,8 +1252,8 @@ export default function App() {
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: '#111827',
-                border: '1px solid #1e293b',
+                background: UI_THEME.surface,
+                border: `1px solid ${UI_THEME.border}`,
               }}
             >
               <div
@@ -1251,25 +1268,28 @@ export default function App() {
               >
                 <strong style={{ fontSize: 14 }}>Types autorisés dans la ligue</strong>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
                     <input
                       type="checkbox"
                       checked={leagueOwnedOnly}
                       onChange={(e) => setLeagueOwnedOnly(e.target.checked)}
+                      style={{ accentColor: '#22d3ee' }}
                     />
                     Mon Pokédex uniquement
                   </label>
-                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
                     <input
                       type="checkbox"
                       checked={allowEliteCombo}
                       onChange={(e) => setAllowEliteCombo(e.target.checked)}
+                      style={{ accentColor: '#22d3ee' }}
                     />
                     Combos Élite
                   </label>
 
                   {leagueTypes.length > 0 && (
                     <button
+                      type="button"
                       onClick={() => setLeagueTypes([])}
                       style={{
                         fontSize: 12,
@@ -1292,15 +1312,16 @@ export default function App() {
                   return (
                     <button
                       key={t}
+                      type="button"
                       onClick={() => toggleLeagueType(t)}
                       style={{
                         padding: '5px 10px',
                         borderRadius: 999,
                         fontSize: 12,
                         cursor: 'pointer',
-                        border: selected ? `1px solid ${color}` : '1px solid #334155',
-                        background: selected ? `${color}44` : '#0f172a',
-                        color: selected ? '#fff' : '#94a3b8',
+                        border: selected ? `1px solid ${color}` : `1px solid ${UI_THEME.border}`,
+                        background: selected ? `${color}44` : UI_THEME.inset,
+                        color: selected ? '#fff' : UI_THEME.textMuted,
                         fontWeight: selected ? 600 : 400,
                       }}
                     >
@@ -1310,9 +1331,17 @@ export default function App() {
                 })}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  paddingTop: 10,
+                  borderTop: `1px solid ${UI_THEME.border}`,
+                }}
+              >
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#94a3b8', marginRight: 2 }}>Attaques :</span>
+                  <span style={{ fontSize: 12, color: UI_THEME.textMuted, marginRight: 2 }}>Attaques :</span>
                   {[
                     { id: 'speed', label: 'Vitesse de chargement' },
                     { id: 'dpt', label: 'Dégâts / tour (DPT)' },
@@ -1330,9 +1359,9 @@ export default function App() {
                           borderRadius: 8,
                           fontSize: 12,
                           cursor: 'pointer',
-                          border: active ? '1px solid #06b6d4' : '1px solid #334155',
-                          background: active ? '#083344' : '#0f172a',
-                          color: active ? '#67e8f9' : '#cbd5e1',
+                          border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                          background: active ? '#0d3b4e' : UI_THEME.inset,
+                          color: active ? '#67e8f9' : UI_THEME.textMuted,
                           fontWeight: active ? 600 : 400,
                         }}
                       >
@@ -1344,7 +1373,7 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#94a3b8', marginRight: 2 }}>Types :</span>
+                  <span style={{ fontSize: 12, color: UI_THEME.textMuted, marginRight: 2 }}>Types :</span>
                   {[
                     { id: 'min_weak', label: 'Moins de faiblesses' },
                     { id: 'max_resist', label: 'Plus de résistances' },
@@ -1362,9 +1391,9 @@ export default function App() {
                           borderRadius: 8,
                           fontSize: 12,
                           cursor: 'pointer',
-                          border: active ? '1px solid #38bdf8' : '1px solid #334155',
-                          background: active ? '#0c4a6e' : '#0f172a',
-                          color: active ? '#bae6fd' : '#cbd5e1',
+                          border: active ? '1px solid #38bdf8' : `1px solid ${UI_THEME.border}`,
+                          background: active ? '#0c4a6e' : UI_THEME.inset,
+                          color: active ? '#bae6fd' : UI_THEME.textMuted,
                           fontWeight: active ? 600 : 400,
                         }}
                       >
@@ -1383,9 +1412,9 @@ export default function App() {
                         borderRadius: 8,
                         fontSize: 12,
                         cursor: 'pointer',
-                        border: '1px solid #475569',
+                        border: `1px solid ${UI_THEME.border}`,
                         background: 'transparent',
-                        color: '#94a3b8',
+                        color: UI_THEME.textMuted,
                         marginLeft: 'auto',
                       }}
                     >
@@ -1400,8 +1429,8 @@ export default function App() {
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: '#111827',
-                border: '1px solid #1e293b',
+                background: 'linear-gradient(180deg, #152b42 0%, #172236 100%)',
+                border: '1px solid #0e7490',
               }}
             >
               <div
@@ -1416,7 +1445,7 @@ export default function App() {
                 <div>
                   <strong style={{ fontSize: 14 }}>Proposition d'équipe (trio équilibré)</strong>
                   {activeTeam && (
-                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: UI_THEME.textMuted, marginTop: 2 }}>
                       Couverture {activeTeam.coveredCount}/18 •{' '}
                       {activeTeam.sharedWeaknesses.length === 0
                         ? 'Aucune faiblesse partagée'
@@ -1428,11 +1457,12 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1' }}>
+                  <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
                     <input
                       type="checkbox"
                       checked={strictLead}
                       onChange={(e) => setStrictLead(e.target.checked)}
+                      style={{ accentColor: '#22d3ee' }}
                     />
                     Lead ≤ 2 faiblesses
                   </label>
@@ -1450,9 +1480,9 @@ export default function App() {
                         gap: 4,
                         padding: '6px 9px',
                         borderRadius: 8,
-                        border: '1px solid #475569',
-                        background: '#0f172a',
-                        color: '#cbd5e1',
+                        border: `1px solid ${UI_THEME.border}`,
+                        background: UI_THEME.inset,
+                        color: UI_THEME.textMuted,
                         fontSize: 12,
                         cursor: 'pointer',
                       }}
@@ -1469,8 +1499,8 @@ export default function App() {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
-                      border: '1px solid #06b6d4',
-                      background: showTeamReco ? '#083344' : '#0f172a',
+                      border: '1px solid #22d3ee',
+                      background: showTeamReco ? '#0d3b4e' : UI_THEME.inset,
                       color: '#67e8f9',
                       fontSize: 12,
                       cursor: activeTeam ? 'pointer' : 'not-allowed',
@@ -1497,6 +1527,7 @@ export default function App() {
                 >
                   {activeTeam.members.map((m, idx) => {
                     const roles = ['Lead', 'Safe swap', 'Closer'];
+                    const roleColor = ROLE_ACCENT[idx] || '#22d3ee';
                     const turnsLabel = Number.isFinite(m.turnsToCharge) ? `${m.turnsToCharge}t` : '—';
                     const isExpanded = expandedTeamSlot === idx;
                     const isReplacing = replacingSlot === idx;
@@ -1507,15 +1538,16 @@ export default function App() {
                         style={{
                           padding: 12,
                           borderRadius: 12,
-                          background: '#0f172a',
-                          border: isExpanded || isReplacing ? '1px solid #06b6d4' : '1px solid #334155',
+                          background: UI_THEME.inset,
+                          border: isExpanded || isReplacing ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                          borderLeft: `3px solid ${roleColor}`,
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 6,
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 11, color: '#67e8f9', fontWeight: 700 }}>
+                          <span style={{ fontSize: 11, color: roleColor, fontWeight: 700 }}>
                             {roles[idx] || `#${idx + 1}`}
                           </span>
                           <span style={{ fontSize: 11, color: '#94a3b8' }}>
@@ -1531,7 +1563,7 @@ export default function App() {
                         </div>
 
                         {m.bestCombo && (
-                          <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>
+                          <div style={{ fontSize: 12, color: UI_THEME.textMuted, marginTop: 2 }}>
                             {m.bestCombo.fast.name} + {m.bestCombo.charged.name}
                             {m.bestCombo.usesElite ? ' (Élite)' : ''}
                           </div>
@@ -1549,9 +1581,9 @@ export default function App() {
                               gap: 4,
                               padding: '5px 8px',
                               borderRadius: 8,
-                              border: '1px solid #334155',
-                              background: '#1e293b',
-                              color: '#e2e8f0',
+                              border: `1px solid ${UI_THEME.border}`,
+                              background: UI_THEME.surfaceAlt,
+                              color: '#f1f5f9',
                               fontSize: 12,
                               cursor: 'pointer',
                             }}
@@ -1575,7 +1607,7 @@ export default function App() {
                               padding: '5px 8px',
                               borderRadius: 8,
                               border: '1px solid #0e7490',
-                              background: isReplacing ? '#083344' : '#0f172a',
+                              background: isReplacing ? '#0d3b4e' : UI_THEME.surface,
                               color: '#67e8f9',
                               fontSize: 12,
                               cursor: 'pointer',
@@ -1592,8 +1624,8 @@ export default function App() {
                               marginTop: 6,
                               padding: 8,
                               borderRadius: 10,
-                              background: '#111827',
-                              border: '1px solid #1e293b',
+                              background: UI_THEME.surface,
+                              border: `1px solid ${UI_THEME.border}`,
                               display: 'flex',
                               flexDirection: 'column',
                               gap: 6,
@@ -1603,16 +1635,7 @@ export default function App() {
                               value={replaceQuery}
                               onChange={(e) => setReplaceQuery(e.target.value)}
                               placeholder="Filtrer un remplaçant..."
-                              style={{
-                                width: '100%',
-                                boxSizing: 'border-box',
-                                padding: '6px 8px',
-                                borderRadius: 8,
-                                border: '1px solid #334155',
-                                background: '#0f172a',
-                                color: '#f1f5f9',
-                                fontSize: 12,
-                              }}
+                              style={{ ...inputStyle, padding: '6px 8px', fontSize: 12 }}
                             />
                             <div style={{ maxHeight: 180, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
                               {replacementCandidates.map((cand) => (
@@ -1629,9 +1652,9 @@ export default function App() {
                                     alignItems: 'center',
                                     padding: '6px 8px',
                                     borderRadius: 8,
-                                    border: '1px solid #1e293b',
-                                    background: '#0f172a',
-                                    color: '#e2e8f0',
+                                    border: `1px solid ${UI_THEME.border}`,
+                                    background: UI_THEME.inset,
+                                    color: '#f1f5f9',
                                     fontSize: 12,
                                     cursor: 'pointer',
                                     textAlign: 'left',
@@ -1662,7 +1685,7 @@ export default function App() {
               )}
             </div>
 
-            <div style={{ fontSize: 13, color: '#94a3b8' }}>
+            <div style={{ fontSize: 13, color: UI_THEME.textMuted }}>
               {leagueResults.length} Pokémon correspondant{leagueResults.length > 1 ? 's' : ''} (clique pour déplier les détails)
             </div>
 
@@ -1675,11 +1698,13 @@ export default function App() {
                     style={{
                       padding: 14,
                       borderRadius: 14,
-                      background: '#111827',
-                      border: open ? '1px solid #06b6d4' : '1px solid #1e293b',
+                      background: open ? UI_THEME.surfaceAlt : UI_THEME.surface,
+                      border: open ? `1px solid ${leagueAccent}` : `1px solid ${UI_THEME.border}`,
+                      borderLeft: `4px solid ${leagueAccent}`,
                     }}
                   >
                     <button
+                      type="button"
                       onClick={() => setExpandedLeagueId(open ? null : p.id)}
                       style={{
                         width: '100%',
@@ -1707,7 +1732,7 @@ export default function App() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1' }}>
+                        <div style={{ textAlign: 'right', fontSize: 12, color: UI_THEME.textMuted }}>
                           {sortQueue[0] === 'speed' && (
                             <>
                               {Number.isFinite(p.turnsToCharge) ? (
@@ -1731,9 +1756,7 @@ export default function App() {
                                   {p.bestFastDpt ? `${p.bestFastDpt.dpt} DPT` : '—'}
                                 </strong>
                               </div>
-                              <div style={{ color: '#94a3b8' }}>
-                                {p.bestFastDpt?.name || '—'}
-                              </div>
+                              <div style={{ color: '#94a3b8' }}>{p.bestFastDpt?.name || '—'}</div>
                             </>
                           )}
 
@@ -1744,9 +1767,7 @@ export default function App() {
                                   {p.bestDpeCharged ? `${p.bestDpeCharged.dpe} DPE` : '—'}
                                 </strong>
                               </div>
-                              <div style={{ color: '#94a3b8' }}>
-                                {p.bestDpeCharged?.name || '—'}
-                              </div>
+                              <div style={{ color: '#94a3b8' }}>{p.bestDpeCharged?.name || '—'}</div>
                             </>
                           )}
 
@@ -1802,8 +1823,8 @@ export default function App() {
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: '#111827',
-                border: '1px solid #1e293b',
+                background: UI_THEME.surface,
+                border: `1px solid ${UI_THEME.border}`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
@@ -1818,16 +1839,7 @@ export default function App() {
                   value={dexSearch}
                   onChange={(e) => setDexSearch(e.target.value)}
                   placeholder="Rechercher dans ton Pokédex (FR ou EN)..."
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    padding: '8px 12px 8px 34px',
-                    borderRadius: 10,
-                    border: '1px solid #334155',
-                    background: '#0f172a',
-                    color: '#f1f5f9',
-                    fontSize: 14,
-                  }}
+                  style={{ ...inputStyle, padding: '8px 12px 8px 34px' }}
                 />
               </div>
 
@@ -1838,8 +1850,8 @@ export default function App() {
                   style={{
                     padding: '7px 10px',
                     borderRadius: 8,
-                    border: '1px solid #334155',
-                    background: '#0f172a',
+                    border: `1px solid ${UI_THEME.border}`,
+                    background: UI_THEME.inset,
                     color: '#f1f5f9',
                     fontSize: 13,
                   }}
@@ -1852,11 +1864,12 @@ export default function App() {
                   ))}
                 </select>
 
-                <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
                   <input
                     type="checkbox"
                     checked={onlyOwned}
                     onChange={(e) => setOnlyOwned(e.target.checked)}
+                    style={{ accentColor: '#22d3ee' }}
                   />
                   Cochés uniquement
                 </label>
@@ -1869,13 +1882,11 @@ export default function App() {
                   gap: 8,
                   alignItems: 'center',
                   paddingTop: 6,
-                  borderTop: '1px solid #1e293b',
+                  borderTop: `1px solid ${UI_THEME.border}`,
                   fontSize: 12,
                 }}
               >
-                <span style={{ color: '#94a3b8' }}>
-                  Filtre ({filteredDex.length}) :
-                </span>
+                <span style={{ color: UI_THEME.textMuted }}>Filtre ({filteredDex.length}) :</span>
                 <button
                   type="button"
                   onClick={() => setOwnedForKeys(filteredDex.map((p) => p.boxKey), true)}
@@ -1896,9 +1907,9 @@ export default function App() {
                   style={{
                     padding: '5px 9px',
                     borderRadius: 8,
-                    border: '1px solid #475569',
-                    background: '#0f172a',
-                    color: '#cbd5e1',
+                    border: `1px solid ${UI_THEME.border}`,
+                    background: UI_THEME.inset,
+                    color: UI_THEME.textMuted,
                     cursor: 'pointer',
                   }}
                 >
@@ -1910,8 +1921,8 @@ export default function App() {
                   style={{
                     padding: '5px 9px',
                     borderRadius: 8,
-                    border: '1px solid #06b6d4',
-                    background: '#083344',
+                    border: '1px solid #22d3ee',
+                    background: '#0d3b4e',
                     color: '#67e8f9',
                     cursor: 'pointer',
                   }}
@@ -1931,12 +1942,12 @@ export default function App() {
                     style={{
                       padding: 14,
                       borderRadius: 14,
-                      background: '#111827',
+                      background: open ? UI_THEME.surfaceAlt : UI_THEME.surface,
                       border: open
-                        ? '1px solid #06b6d4'
+                        ? '1px solid #22d3ee'
                         : isOwned
                         ? '1px solid #10b981'
-                        : '1px solid #1e293b',
+                        : `1px solid ${UI_THEME.border}`,
                     }}
                   >
                     <div
@@ -1948,6 +1959,7 @@ export default function App() {
                       }}
                     >
                       <button
+                        type="button"
                         onClick={() => toggleOwned(p.boxKey)}
                         style={{
                           display: 'flex',
@@ -1966,8 +1978,8 @@ export default function App() {
                             width: 24,
                             height: 24,
                             borderRadius: 6,
-                            border: isOwned ? '1px solid #10b981' : '1px solid #475569',
-                            background: isOwned ? '#064e3b' : '#0f172a',
+                            border: isOwned ? '1px solid #10b981' : `1px solid ${UI_THEME.border}`,
+                            background: isOwned ? '#064e3b' : UI_THEME.inset,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -2034,9 +2046,9 @@ export default function App() {
                   style={{
                     padding: '9px 14px',
                     borderRadius: 10,
-                    border: '1px solid #334155',
-                    background: '#1e293b',
-                    color: '#e2e8f0',
+                    border: `1px solid ${UI_THEME.border}`,
+                    background: UI_THEME.surfaceAlt,
+                    color: '#f1f5f9',
                     fontSize: 13,
                     cursor: 'pointer',
                   }}
@@ -2049,8 +2061,8 @@ export default function App() {
                   style={{
                     padding: '9px 14px',
                     borderRadius: 10,
-                    border: '1px solid #06b6d4',
-                    background: '#083344',
+                    border: '1px solid #22d3ee',
+                    background: '#0d3b4e',
                     color: '#67e8f9',
                     fontSize: 13,
                     cursor: 'pointer',
@@ -2069,8 +2081,8 @@ export default function App() {
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: '#111827',
-                border: '1px solid #1e293b',
+                background: UI_THEME.surface,
+                border: `1px solid ${UI_THEME.border}`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
@@ -2078,6 +2090,7 @@ export default function App() {
             >
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
+                  type="button"
                   onClick={() => {
                     setMoveKind('fast');
                     setExpandedMove(null);
@@ -2087,9 +2100,9 @@ export default function App() {
                     flex: 1,
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: moveKind === 'fast' ? '1px solid #06b6d4' : '1px solid #334155',
-                    background: moveKind === 'fast' ? '#083344' : '#0f172a',
-                    color: moveKind === 'fast' ? '#67e8f9' : '#cbd5e1',
+                    border: moveKind === 'fast' ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                    background: moveKind === 'fast' ? '#0d3b4e' : UI_THEME.inset,
+                    color: moveKind === 'fast' ? '#67e8f9' : UI_THEME.textMuted,
                     fontWeight: 600,
                     fontSize: 13,
                     cursor: 'pointer',
@@ -2098,6 +2111,7 @@ export default function App() {
                   Immédiates ({data?.fastMoves.length || 0})
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setMoveKind('charged');
                     setExpandedMove(null);
@@ -2107,9 +2121,9 @@ export default function App() {
                     flex: 1,
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: moveKind === 'charged' ? '1px solid #06b6d4' : '1px solid #334155',
-                    background: moveKind === 'charged' ? '#083344' : '#0f172a',
-                    color: moveKind === 'charged' ? '#67e8f9' : '#cbd5e1',
+                    border: moveKind === 'charged' ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                    background: moveKind === 'charged' ? '#0d3b4e' : UI_THEME.inset,
+                    color: moveKind === 'charged' ? '#67e8f9' : UI_THEME.textMuted,
                     fontWeight: 600,
                     fontSize: 13,
                     cursor: 'pointer',
@@ -2120,7 +2134,7 @@ export default function App() {
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                <span style={{ fontSize: 12, color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 12, color: UI_THEME.textMuted, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <ArrowUpDown size={13} /> Trier :
                 </span>
                 {[
@@ -2141,9 +2155,9 @@ export default function App() {
                         borderRadius: 8,
                         fontSize: 12,
                         cursor: 'pointer',
-                        border: active ? '1px solid #06b6d4' : '1px solid #334155',
-                        background: active ? '#083344' : '#0f172a',
-                        color: active ? '#67e8f9' : '#cbd5e1',
+                        border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                        background: active ? '#0d3b4e' : UI_THEME.inset,
+                        color: active ? '#67e8f9' : UI_THEME.textMuted,
                         fontWeight: active ? 600 : 400,
                       }}
                     >
@@ -2157,16 +2171,7 @@ export default function App() {
                 value={moveSearch}
                 onChange={(e) => setMoveSearch(e.target.value)}
                 placeholder="Rechercher une attaque (FR ou EN)..."
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  border: '1px solid #334155',
-                  background: '#0f172a',
-                  color: '#f1f5f9',
-                  fontSize: 14,
-                }}
+                style={inputStyle}
               />
             </div>
 
@@ -2178,12 +2183,13 @@ export default function App() {
                     key={m.id}
                     style={{
                       borderRadius: 12,
-                      background: '#111827',
-                      border: open ? '1px solid #06b6d4' : '1px solid #1e293b',
+                      background: open ? UI_THEME.surfaceAlt : UI_THEME.surface,
+                      border: open ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
                       overflow: 'hidden',
                     }}
                   >
                     <button
+                      type="button"
                       onClick={() => setExpandedMove(open ? null : m.id)}
                       style={{
                         width: '100%',
@@ -2217,8 +2223,8 @@ export default function App() {
                       <div
                         style={{
                           padding: 12,
-                          borderTop: '1px solid #1e293b',
-                          background: '#0f172a',
+                          borderTop: `1px solid ${UI_THEME.border}`,
+                          background: UI_THEME.inset,
                           fontSize: 13,
                         }}
                       >
@@ -2232,14 +2238,15 @@ export default function App() {
                             gap: 8,
                           }}
                         >
-                          <span style={{ color: '#cbd5e1' }}>
+                          <span style={{ color: UI_THEME.textMuted }}>
                             Pokémon compatibles ({learnersByMove.length})
                           </span>
-                          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <label style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, color: UI_THEME.textMuted }}>
                             <input
                               type="checkbox"
                               checked={moveShowOwnedOnly}
                               onChange={(e) => setMoveShowOwnedOnly(e.target.checked)}
+                              style={{ accentColor: '#22d3ee' }}
                             />
                             Dans mon Pokédex uniquement
                           </label>
@@ -2261,12 +2268,12 @@ export default function App() {
                                   gap: 4,
                                   padding: '4px 8px',
                                   borderRadius: 8,
-                                  background: '#1e293b',
+                                  background: UI_THEME.surfaceAlt,
                                   border: isElite
                                     ? '1px solid #a855f7'
                                     : stab
                                     ? '1px solid #f59e0b'
-                                    : '1px solid #334155',
+                                    : `1px solid ${UI_THEME.border}`,
                                   fontSize: 12,
                                 }}
                               >
