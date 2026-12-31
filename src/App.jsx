@@ -1251,14 +1251,14 @@ export default function App() {
             >
               <img
                 src="./icons/icon-192.png"
-                alt="PokéSim PvP"
+                alt="PokéKams"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
             </div>
 
             <div>
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f8fafc' }}>
-                PokéSim PvP
+                PokéKams
               </h1>
               <div style={{ fontSize: 12, color: UI_THEME.textMuted }}>
                 {data
