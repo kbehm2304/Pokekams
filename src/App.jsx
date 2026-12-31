@@ -502,7 +502,11 @@ function normalizePoGoData(raw, frNames = {}) {
     seen.add(id);
 
     const { kind, canonical } = classifyForm(form);
-    const boxKey = `${t.pokemon_id || 0}__${kind === 'costume' ? 'NORMAL' : canonical}`;
+    const formToken = String(form || canonical || 'NORMAL')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_');
+    const boxKey = `${t.pokemon_id || 0}__${formToken}__${kind}`;
 
     const ms =
       movesetsByKey.get(`${t.pokemon_name}__${t.form || 'Normal'}`) ||
@@ -829,6 +833,15 @@ export default function App() {
   const [moveShowOwnedOnly, setMoveShowOwnedOnly] = useState(true);
 
   const ownedSet = useMemo(() => new Set(owned), [owned]);
+  const ownedCount = useMemo(() => {
+    if (!data) return owned.length;
+    const validKeys = new Set(data.pokemons.map((p) => p.boxKey));
+    let count = 0;
+    for (const key of ownedSet) {
+      if (validKeys.has(key)) count += 1;
+    }
+    return count;
+  }, [data, ownedSet, owned.length]);
 
   useEffect(() => {
     try {
@@ -951,11 +964,13 @@ export default function App() {
         return String(p.dex) === q || String(p.dex).startsWith(q);
       }
 
+      const normQ = normalizeText(q);
       return (
-        p.name.toLowerCase().includes(q) ||
-        p.rawName.toLowerCase().includes(q) ||
+        normalizeText(p.name).includes(normQ) ||
+        normalizeText(p.rawName).includes(normQ) ||
         `#${p.dex}`.includes(rawQ)
       );
+
     });
   }, [visiblePokemons, dexSearch, dexType, onlyOwned, ownedSet]);
 
@@ -1074,7 +1089,15 @@ export default function App() {
     const q = replaceQuery.trim().toLowerCase();
     return leagueResults
       .filter((p) => !otherIds.has(p.id))
-      .filter((p) => !q || p.name.toLowerCase().includes(q) || String(p.dex).includes(q))
+      const normQ = normalizeText(q);
+      // dans le .filter() :
+      .filter(
+        (p) =>
+          !normQ ||
+          normalizeText(p.name).includes(normQ) ||
+          String(p.dex).includes(normQ)
+      )
+
       .slice(0, 25);
   }, [replacingSlot, activeTeam, leagueResults, replaceQuery]);
 
@@ -1092,11 +1115,12 @@ export default function App() {
     if (!data) return [];
     const base = moveKind === 'fast' ? data.fastMoves : data.chargedMoves;
     const q = moveSearch.trim().toLowerCase();
+    const normQ = normalizeText(q);
     const list = base.filter(
       (m) =>
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.rawName.toLowerCase().includes(q)
+        !normQ ||
+        normalizeText(m.name).includes(normQ) ||
+        normalizeText(m.rawName).includes(normQ)
     );
 
     const factor = moveSortDir === 'asc' ? 1 : -1;
@@ -1256,7 +1280,7 @@ export default function App() {
         >
           {[
             { id: 'league', label: 'Equipe', icon: UsersRound },
-            { id: 'pokedex', label: `Pokémons (${owned.length})`, icon: PawPrint },
+            { id: 'pokedex', label: `Pokémons (${ownedCount})`, icon: PawPrint },
             { id: 'moves', label: 'Attaques', icon: Zap },
           ].map(({ id, label, icon: Icon }) => {
             const active = tab === id;
