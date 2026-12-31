@@ -1,6 +1,6 @@
 {
-  "name": "PokéSim PvP",
-  "short_name": "PokéSim PvP",
+  "name": "PokéKams",
+  "short_name": "PokéKams",
   "description": "Catalogue Pokédex, combos PvP et proposition d'équipe pour Pokémon GO",
   "start_url": "./",
   "scope": "./",
