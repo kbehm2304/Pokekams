@@ -31,23 +31,30 @@ const TYPE_FR = {
 
 const UI_THEME = {
   bg: '#0b1120',          // fond global (conserve le bord à bord PWA)
-  surface: '#172236',     // cartes principales (plus lisibles que #111827)
+  surface: '#172236',     // cartes principales
   surfaceAlt: '#1e2c45',  // carte ouverte / mise en avant
-  inset: '#101a2c',       // encarts internes (moins "trou noir" que #0f172a)
+  inset: '#101a2c',       // encarts internes
   border: '#2c3d58',      // bordure fine
   textMuted: '#cbd5e1',   // textes secondaires plus nets
+  accent: '#28a5a8',      // turquoise principal (onglets, tris, filtres)
+  accentBg: '#12363a',    // fond turquoise sombre
+  accentText: '#7ee3e6',  // texte lisible sur fond turquoise
+  owned: '#f37b1f',       // orange pour les Pokémon possédés
+  ownedBg: '#3f2009',     // fond orange sombre
+  ownedText: '#fed7aa',   // texte lisible sur fond orange
 };
 
 const SORT_ACCENT = {
-  speed: '#22d3ee',
+  speed: '#28a5a8',
   dpt: '#f87171',
   dpe: '#c084fc',
   min_weak: '#38bdf8',
-  max_resist: '#34d399',
+  max_resist: '#34d399',  // reste vert pour les résistances
   max_strength: '#fbbf24',
 };
 
-const ROLE_ACCENT = ['#22d3ee', '#38bdf8', '#c084fc'];
+const ROLE_ACCENT = ['#28a5a8', '#38bdf8', '#c084fc'];
+
 
 const TYPE_COLORS = {
   Normal: '#9ca3af', Fire: '#f97316', Water: '#3b82f6', Electric: '#eab308',
@@ -537,8 +544,8 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
             marginTop: 10,
             padding: 10,
             borderRadius: 10,
-            background: '#0d3b4e',
-            border: '1px solid #0e7490',
+            background: '#12363a',
+            border: '1px solid #28a5a8',
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
@@ -548,7 +555,7 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-            <strong style={{ color: '#67e8f9' }}>Combo conseillé :</strong>
+            <strong style={{ color: '#7ee3e6' }}>Combo conseillé :</strong>
             <span style={{ fontWeight: 600, color: '#f8fafc' }}>
               {bestCombo.fast.name} + {bestCombo.charged.name}
             </span>
@@ -612,7 +619,7 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
         }}
       >
         <div>
-          <div style={{ color: '#67e8f9', fontWeight: 600, marginBottom: 4 }}>
+          <div style={{ color: '#7ee3e6', fontWeight: 600, marginBottom: 4 }}>
             Attaques immédiates possibles ({fastObjs.length})
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1044,7 +1051,7 @@ export default function App() {
       })
     : 'En attente';
 
-  const leagueAccent = SORT_ACCENT[sortQueue[0]] || '#22d3ee';
+  const leagueAccent = SORT_ACCENT[sortQueue[0]] || '#28a5a8';
 
   const inputStyle = {
     width: '100%',
@@ -1183,10 +1190,10 @@ export default function App() {
                   gap: 6,
                   padding: '10px 8px',
                   borderRadius: 12,
-                  border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
-                  background: active ? '#0d3b4e' : UI_THEME.surface,
-                  color: active ? '#67e8f9' : UI_THEME.textMuted,
-                  boxShadow: active ? '0 0 0 1px rgba(34, 211, 238, 0.25)' : 'none',
+                  border: active ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
+                  background: active ? '#12363a' : UI_THEME.surface,
+                  color: active ? '#7ee3e6' : UI_THEME.textMuted,
+                  boxShadow: active ? '0 0 0 1px rgba(40, 165, 168, 0.28)' : 'none',
                   fontWeight: 600,
                   fontSize: 13,
                   cursor: 'pointer',
@@ -1222,7 +1229,7 @@ export default function App() {
               type="checkbox"
               checked={showShadowPurified}
               onChange={(e) => setShowShadowPurified(e.target.checked)}
-              style={{ accentColor: '#22d3ee' }}
+              style={{ accentColor: '#28a5a8' }}
             />
             Obscur / Purifié
           </label>
@@ -1231,7 +1238,7 @@ export default function App() {
               type="checkbox"
               checked={showMega}
               onChange={(e) => setShowMega(e.target.checked)}
-              style={{ accentColor: '#22d3ee' }}
+              style={{ accentColor: '#28a5a8' }}
             />
             Méga
           </label>
@@ -1240,7 +1247,7 @@ export default function App() {
               type="checkbox"
               checked={showCostumes}
               onChange={(e) => setShowCostumes(e.target.checked)}
-              style={{ accentColor: '#22d3ee' }}
+              style={{ accentColor: '#28a5a8' }}
             />
             Formes costumées
           </label>
@@ -1273,7 +1280,7 @@ export default function App() {
                       type="checkbox"
                       checked={leagueOwnedOnly}
                       onChange={(e) => setLeagueOwnedOnly(e.target.checked)}
-                      style={{ accentColor: '#22d3ee' }}
+                      style={{ accentColor: '#28a5a8' }}
                     />
                     Mon Pokédex uniquement
                   </label>
@@ -1282,7 +1289,7 @@ export default function App() {
                       type="checkbox"
                       checked={allowEliteCombo}
                       onChange={(e) => setAllowEliteCombo(e.target.checked)}
-                      style={{ accentColor: '#22d3ee' }}
+                      style={{ accentColor: '#28a5a8' }}
                     />
                     Combos Élite
                   </label>
@@ -1293,7 +1300,7 @@ export default function App() {
                       onClick={() => setLeagueTypes([])}
                       style={{
                         fontSize: 12,
-                        color: '#67e8f9',
+                        color: '#7ee3e6',
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
@@ -1359,9 +1366,9 @@ export default function App() {
                           borderRadius: 8,
                           fontSize: 12,
                           cursor: 'pointer',
-                          border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
-                          background: active ? '#0d3b4e' : UI_THEME.inset,
-                          color: active ? '#67e8f9' : UI_THEME.textMuted,
+                          border: active ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
+                          background: active ? '#12363a' : UI_THEME.inset,
+                          color: active ? '#7ee3e6' : UI_THEME.textMuted,
                           fontWeight: active ? 600 : 400,
                         }}
                       >
@@ -1430,7 +1437,7 @@ export default function App() {
                 padding: 14,
                 borderRadius: 14,
                 background: 'linear-gradient(180deg, #152b42 0%, #172236 100%)',
-                border: '1px solid #0e7490',
+                border: '1px solid #28a5a8',
               }}
             >
               <div
@@ -1462,7 +1469,7 @@ export default function App() {
                       type="checkbox"
                       checked={strictLead}
                       onChange={(e) => setStrictLead(e.target.checked)}
-                      style={{ accentColor: '#22d3ee' }}
+                      style={{ accentColor: '#28a5a8' }}
                     />
                     Lead ≤ 2 faiblesses
                   </label>
@@ -1499,9 +1506,9 @@ export default function App() {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
-                      border: '1px solid #22d3ee',
-                      background: showTeamReco ? '#0d3b4e' : UI_THEME.inset,
-                      color: '#67e8f9',
+                      border: '1px solid #28a5a8',
+                      background: showTeamReco ? '#12363a' : UI_THEME.inset,
+                      color: '#7ee3e6',
                       fontSize: 12,
                       cursor: activeTeam ? 'pointer' : 'not-allowed',
                       opacity: activeTeam ? 1 : 0.5,
@@ -1527,7 +1534,7 @@ export default function App() {
                 >
                   {activeTeam.members.map((m, idx) => {
                     const roles = ['Lead', 'Safe swap', 'Closer'];
-                    const roleColor = ROLE_ACCENT[idx] || '#22d3ee';
+                    const roleColor = ROLE_ACCENT[idx] || '#28a5a8';
                     const turnsLabel = Number.isFinite(m.turnsToCharge) ? `${m.turnsToCharge}t` : '—';
                     const isExpanded = expandedTeamSlot === idx;
                     const isReplacing = replacingSlot === idx;
@@ -1539,7 +1546,7 @@ export default function App() {
                           padding: 12,
                           borderRadius: 12,
                           background: UI_THEME.inset,
-                          border: isExpanded || isReplacing ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                          border: isExpanded || isReplacing ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
                           borderLeft: `3px solid ${roleColor}`,
                           display: 'flex',
                           flexDirection: 'column',
@@ -1606,9 +1613,9 @@ export default function App() {
                               gap: 4,
                               padding: '5px 8px',
                               borderRadius: 8,
-                              border: '1px solid #0e7490',
-                              background: isReplacing ? '#0d3b4e' : UI_THEME.surface,
-                              color: '#67e8f9',
+                              border: '1px solid #28a5a8',
+                              background: isReplacing ? '#12363a' : UI_THEME.surface,
+                              color: '#7ee3e6',
                               fontSize: 12,
                               cursor: 'pointer',
                             }}
@@ -1737,7 +1744,7 @@ export default function App() {
                             <>
                               {Number.isFinite(p.turnsToCharge) ? (
                                 <div>
-                                  <strong style={{ color: '#67e8f9' }}>{p.turnsToCharge} tours</strong> (
+                                  <strong style={{ color: '#7ee3e6' }}>{p.turnsToCharge} tours</strong> (
                                   {(p.turnsToCharge * 0.5).toFixed(1)}s)
                                 </div>
                               ) : (
@@ -1805,7 +1812,7 @@ export default function App() {
                           )}
                         </div>
 
-                        {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} color="#94a3b8" />}
+                        {open ? <ChevronUp size={18} color="#7ee3e6" /> : <ChevronDown size={18} color="#94a3b8" />}
                       </div>
                     </button>
 
@@ -1869,7 +1876,7 @@ export default function App() {
                     type="checkbox"
                     checked={onlyOwned}
                     onChange={(e) => setOnlyOwned(e.target.checked)}
-                    style={{ accentColor: '#22d3ee' }}
+                    style={{ accentColor: UI_THEME.owned }}
                   />
                   Cochés uniquement
                 </label>
@@ -1893,9 +1900,9 @@ export default function App() {
                   style={{
                     padding: '5px 9px',
                     borderRadius: 8,
-                    border: '1px solid #10b981',
-                    background: '#064e3b',
-                    color: '#a7f3d0',
+                    border: `1px solid ${UI_THEME.owned}`,
+                    background: UI_THEME.ownedBg,
+                    color: UI_THEME.ownedText,
                     cursor: 'pointer',
                   }}
                 >
@@ -1921,9 +1928,9 @@ export default function App() {
                   style={{
                     padding: '5px 9px',
                     borderRadius: 8,
-                    border: '1px solid #22d3ee',
-                    background: '#0d3b4e',
-                    color: '#67e8f9',
+                    border: `1px solid ${UI_THEME.accent}`,
+                    background: UI_THEME.accentBg,
+                    color: UI_THEME.accentText,
                     cursor: 'pointer',
                   }}
                 >
@@ -1944,9 +1951,9 @@ export default function App() {
                       borderRadius: 14,
                       background: open ? UI_THEME.surfaceAlt : UI_THEME.surface,
                       border: open
-                        ? '1px solid #22d3ee'
+                        ? `1px solid ${UI_THEME.accent}`
                         : isOwned
-                        ? '1px solid #10b981'
+                        ? `1px solid ${UI_THEME.owned}`
                         : `1px solid ${UI_THEME.border}`,
                     }}
                   >
@@ -1978,14 +1985,14 @@ export default function App() {
                             width: 24,
                             height: 24,
                             borderRadius: 6,
-                            border: isOwned ? '1px solid #10b981' : `1px solid ${UI_THEME.border}`,
-                            background: isOwned ? '#064e3b' : UI_THEME.inset,
+                            border: isOwned ? `1px solid ${UI_THEME.owned}` : `1px solid ${UI_THEME.border}`,
+                            background: isOwned ? UI_THEME.ownedBg : UI_THEME.inset,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}
                         >
-                          {isOwned && <Check size={15} color="#34d399" />}
+                          {isOwned && <Check size={15} color={UI_THEME.owned} />}
                         </div>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: 15 }}>
@@ -2006,8 +2013,9 @@ export default function App() {
                               fontSize: 11,
                               padding: '3px 8px',
                               borderRadius: 999,
-                              background: '#064e3b',
-                              color: '#6ee7b7',
+                              background: UI_THEME.ownedBg,
+                              border: `1px solid ${UI_THEME.owned}`,
+                              color: UI_THEME.ownedText,
                             }}
                           >
                             Possédé
@@ -2027,7 +2035,7 @@ export default function App() {
                             alignItems: 'center',
                           }}
                         >
-                          {open ? <ChevronUp size={18} color="#67e8f9" /> : <ChevronDown size={18} />}
+                          {open ? <ChevronUp size={18} color={UI_THEME.accentText} /> : <ChevronDown size={18} />}
                         </button>
                       </div>
                     </div>
@@ -2061,9 +2069,9 @@ export default function App() {
                   style={{
                     padding: '9px 14px',
                     borderRadius: 10,
-                    border: '1px solid #22d3ee',
-                    background: '#0d3b4e',
-                    color: '#67e8f9',
+                    border: `1px solid ${UI_THEME.accent}`,
+                    background: UI_THEME.accentBg,
+                    color: UI_THEME.accentText,
                     fontSize: 13,
                     cursor: 'pointer',
                   }}
@@ -2074,6 +2082,7 @@ export default function App() {
             )}
           </section>
         )}
+
 
         {tab === 'moves' && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -2100,9 +2109,9 @@ export default function App() {
                     flex: 1,
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: moveKind === 'fast' ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
-                    background: moveKind === 'fast' ? '#0d3b4e' : UI_THEME.inset,
-                    color: moveKind === 'fast' ? '#67e8f9' : UI_THEME.textMuted,
+                    border: moveKind === 'fast' ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
+                    background: moveKind === 'fast' ? '#12363a' : UI_THEME.inset,
+                    color: moveKind === 'fast' ? '#7ee3e6' : UI_THEME.textMuted,
                     fontWeight: 600,
                     fontSize: 13,
                     cursor: 'pointer',
@@ -2121,9 +2130,9 @@ export default function App() {
                     flex: 1,
                     padding: '8px 10px',
                     borderRadius: 10,
-                    border: moveKind === 'charged' ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
-                    background: moveKind === 'charged' ? '#0d3b4e' : UI_THEME.inset,
-                    color: moveKind === 'charged' ? '#67e8f9' : UI_THEME.textMuted,
+                    border: moveKind === 'charged' ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
+                    background: moveKind === 'charged' ? '#12363a' : UI_THEME.inset,
+                    color: moveKind === 'charged' ? '#7ee3e6' : UI_THEME.textMuted,
                     fontWeight: 600,
                     fontSize: 13,
                     cursor: 'pointer',
@@ -2155,9 +2164,9 @@ export default function App() {
                         borderRadius: 8,
                         fontSize: 12,
                         cursor: 'pointer',
-                        border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
-                        background: active ? '#0d3b4e' : UI_THEME.inset,
-                        color: active ? '#67e8f9' : UI_THEME.textMuted,
+                        border: active ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
+                        background: active ? '#12363a' : UI_THEME.inset,
+                        color: active ? '#7ee3e6' : UI_THEME.textMuted,
                         fontWeight: active ? 600 : 400,
                       }}
                     >
@@ -2184,7 +2193,7 @@ export default function App() {
                     style={{
                       borderRadius: 12,
                       background: open ? UI_THEME.surfaceAlt : UI_THEME.surface,
-                      border: open ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                      border: open ? '1px solid #28a5a8' : `1px solid ${UI_THEME.border}`,
                       overflow: 'hidden',
                     }}
                   >
@@ -2246,7 +2255,7 @@ export default function App() {
                               type="checkbox"
                               checked={moveShowOwnedOnly}
                               onChange={(e) => setMoveShowOwnedOnly(e.target.checked)}
-                              style={{ accentColor: '#22d3ee' }}
+                              style={{ accentColor: '#28a5a8' }}
                             />
                             Dans mon Pokédex uniquement
                           </label>
