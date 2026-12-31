@@ -239,7 +239,7 @@ function getOffenseStrengths(types = []) {
   return results.sort((a, b) => b.mult - a.mult || a.targetType.localeCompare(b.targetType, 'fr'));
 }
 
-function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
+function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true, primarySort = 'speed') {
   const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
   const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
 
@@ -273,6 +273,12 @@ function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
         (((fastEffDpt * turnsToFire + chargedEffPower) / turnsToFire) * baitBonus).toFixed(2)
       );
 
+      const stabBonus = (fastStab > 1 ? 1.08 : 1) * (chargedStab > 1 ? 1.08 : 1);
+      const speedFactor = 12 / Math.max(6, turnsToFire);
+      const efficiencyScore = Number(
+        (((charged.dpe || 0) * 10 * Math.pow(speedFactor, 0.55) + (fast.ept || 0) * 1.4) * stabBonus).toFixed(2)
+      );
+
       const candidate = {
         fast,
         charged,
@@ -284,13 +290,21 @@ function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
         fastElite,
         chargedElite,
         comboScore,
+        efficiencyScore,
       };
 
-      if (
-        !best ||
-        candidate.comboScore > best.comboScore ||
-        (candidate.comboScore === best.comboScore && candidate.turnsToFire < best.turnsToFire)
-      ) {
+      const isBetter = !best
+        ? true
+        : primarySort === 'speed'
+        ? candidate.turnsToFire < best.turnsToFire ||
+          (candidate.turnsToFire === best.turnsToFire && candidate.comboScore > best.comboScore)
+        : primarySort === 'dpe'
+        ? candidate.efficiencyScore > best.efficiencyScore ||
+          (candidate.efficiencyScore === best.efficiencyScore && candidate.turnsToFire < best.turnsToFire)
+        : candidate.comboScore > best.comboScore ||
+          (candidate.comboScore === best.comboScore && candidate.turnsToFire < best.turnsToFire);
+
+      if (isBetter) {
         best = candidate;
       }
     }
@@ -298,6 +312,7 @@ function computeBestCombo(pokemon, fastMap, chargedMap, allowElite = true) {
 
   return best;
 }
+
 
 function leadScore(pokemon) {
   const speedPart = Number.isFinite(pokemon.turnsToCharge)
@@ -636,14 +651,15 @@ function EliteBadge() {
   );
 }
 
-function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
+function PokemonDetails({ pokemon, data, allowEliteCombo = true, primarySort = 'speed' }) {
   const { weak, resist } = getDefenseMultipliers(pokemon.types);
   const strengths = getOffenseStrengths(pokemon.types);
   const eliteFastSet = new Set(pokemon.eliteFastMoves || []);
   const eliteChargedSet = new Set(pokemon.eliteChargedMoves || []);
   const fastObjs = pokemon.fastMoves.map((n) => data?.fastMap.get(n)).filter(Boolean);
   const chargedObjs = pokemon.chargedMoves.map((n) => data?.chargedMap.get(n)).filter(Boolean);
-  const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo);
+  const bestCombo = computeBestCombo(pokemon, data?.fastMap, data?.chargedMap, allowEliteCombo, primarySort);
+
 
   return (
     <>
@@ -671,9 +687,18 @@ function PokemonDetails({ pokemon, data, allowEliteCombo = true }) {
             {bestCombo.usesElite && <EliteBadge />}
           </div>
           <div style={{ color: '#bae6fd' }}>
-            {bestCombo.turnsToFire} tours ({(bestCombo.turnsToFire * 0.5).toFixed(1)}s) • score{' '}
-            <strong>{bestCombo.comboScore}</strong>
+            {bestCombo.turnsToFire} tours ({(bestCombo.turnsToFire * 0.5).toFixed(1)}s) •{' '}
+            {primarySort === 'dpe' ? (
+              <>
+                mix <strong>{bestCombo.efficiencyScore}</strong>
+              </>
+            ) : (
+              <>
+                score <strong>{bestCombo.comboScore}</strong>
+              </>
+            )}
           </div>
+
         </div>
       )}
 
@@ -1051,7 +1076,8 @@ export default function App() {
         const weakCount = weak.length;
         const resistCount = resist.length;
         const strengthCount = getOffenseStrengths(p.types).length;
-        const bestCombo = computeBestCombo(p, data.fastMap, data.chargedMap, allowEliteCombo);
+        const bestCombo = computeBestCombo(p, data.fastMap, data.chargedMap, allowEliteCombo, sortQueue[0]);
+
 
         return {
           ...p,
@@ -1850,7 +1876,13 @@ export default function App() {
                         )}
 
                         {isExpanded && (
-                          <PokemonDetails pokemon={m} data={data} allowEliteCombo={allowEliteCombo} />
+                          <PokemonDetails
+                            pokemon={m}
+                            data={data}
+                            allowEliteCombo={allowEliteCombo}
+                            primarySort={sortQueue[0]}
+                          />
+
                         )}
                       </div>
                     );
@@ -1983,7 +2015,15 @@ export default function App() {
                       </div>
                     </button>
 
-                    {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
+                    {open && (
+                      <PokemonDetails
+                        pokemon={p}
+                        data={data}
+                        allowEliteCombo={allowEliteCombo}
+                        primarySort={sortQueue[0]}
+                      />
+                    )}
+
                   </div>
                 );
               })}
@@ -2207,7 +2247,15 @@ export default function App() {
                       </div>
                     </div>
 
-                    {open && <PokemonDetails pokemon={p} data={data} allowEliteCombo={allowEliteCombo} />}
+                    {open && (
+                      <PokemonDetails
+                        pokemon={p}
+                        data={data}
+                        allowEliteCombo={allowEliteCombo}
+                        primarySort={sortQueue[0]}
+                      />
+                    )}
+
                   </div>
                 );
               })}
