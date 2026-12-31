@@ -30,6 +30,24 @@ const TYPE_FR = {
   Steel: 'Acier', Fairy: 'Fée',
 };
 
+const UI_THEME = {
+  bg: '#0b1120',          // fond global (conserve le bord à bord PWA)
+  surface: '#172236',     // cartes principales (plus lisibles que #111827)
+  surfaceAlt: '#1e2c45',  // carte ouverte / mise en avant
+  inset: '#101a2c',       // encarts internes (moins "trou noir" que #0f172a)
+  border: '#2c3d58',      // bordure fine
+  textMuted: '#cbd5e1',   // textes secondaires plus nets
+};
+
+const SORT_ACCENT = {
+  speed: '#22d3ee',
+  dpt: '#f87171',
+  dpe: '#c084fc',
+  min_weak: '#38bdf8',
+  max_resist: '#34d399',
+  max_strength: '#fbbf24',
+};
+
 const TYPE_COLORS = {
   Normal: '#9ca3af', Fire: '#f97316', Water: '#3b82f6', Electric: '#eab308',
   Grass: '#22c55e', Ice: '#06b6d4', Fighting: '#ef4444', Poison: '#a855f7',
@@ -1045,8 +1063,8 @@ export default function App() {
             marginBottom: 14,
             padding: 14,
             borderRadius: 16,
-            background: '#111827',
-            border: '1px solid #1e293b',
+            background: UI_THEME.surface,
+            border: `1px solid ${UI_THEME.border}`,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -1056,8 +1074,8 @@ export default function App() {
                 height: 44,
                 borderRadius: 12,
                 overflow: 'hidden',
-                border: '1px solid #334155',
-                background: '#0f172a',
+                border: `1px solid ${UI_THEME.border}`,
+                background: UI_THEME.inset,
                 flexShrink: 0,
               }}
             >
@@ -1069,8 +1087,10 @@ export default function App() {
             </div>
 
             <div>
-              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>PokéSim PvP</h1>
-              <div style={{ fontSize: 12, color: '#94a3b8' }}>
+              <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f8fafc' }}>
+                PokéSim PvP
+              </h1>
+              <div style={{ fontSize: 12, color: UI_THEME.textMuted }}>
                 {data
                   ? `${visiblePokemons.length} / ${data.pokemons.length} Pokémon • ${
                       data.fastMoves.length + data.chargedMoves.length
@@ -1081,6 +1101,7 @@ export default function App() {
           </div>
 
           <button
+            type="button"
             onClick={() => loadData(true)}
             disabled={loading}
             style={{
@@ -1089,17 +1110,20 @@ export default function App() {
               gap: 6,
               padding: '8px 12px',
               borderRadius: 10,
-              border: '1px solid #334155',
-              background: '#1e293b',
-              color: '#e2e8f0',
-              cursor: 'pointer',
+              border: `1px solid ${UI_THEME.border}`,
+              background: UI_THEME.surfaceAlt,
+              color: '#f1f5f9',
+              cursor: loading ? 'wait' : 'pointer',
+              opacity: loading ? 0.7 : 1,
               fontSize: 13,
+              fontWeight: 500,
             }}
           >
             <RefreshCw size={15} />
             {loading ? 'Synchro…' : 'Synchroniser'}
           </button>
         </header>
+
 
         {error && (
           <div
@@ -1134,25 +1158,31 @@ export default function App() {
             return (
               <button
                 key={id}
+                type="button"
                 onClick={() => setTab(id)}
                 style={{
+                  minWidth: 0,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
                   padding: '10px 8px',
                   borderRadius: 12,
-                  border: active ? '1px solid #06b6d4' : '1px solid #1e293b',
-                  background: active ? '#083344' : '#111827',
-                  color: active ? '#67e8f9' : '#cbd5e1',
+                  border: active ? '1px solid #22d3ee' : `1px solid ${UI_THEME.border}`,
+                  background: active ? '#0d3b4e' : UI_THEME.surface,
+                  color: active ? '#67e8f9' : UI_THEME.textMuted,
+                  boxShadow: active ? '0 0 0 1px rgba(34, 211, 238, 0.25)' : 'none',
                   fontWeight: 600,
                   fontSize: 13,
                   cursor: 'pointer',
                 }}
               >
-                <Icon size={16} />
-                {label}
+                <Icon size={16} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {label}
+                </span>
               </button>
+
             );
           })}
         </nav>
@@ -1166,10 +1196,10 @@ export default function App() {
             padding: '10px 14px',
             marginBottom: 14,
             borderRadius: 12,
-            background: '#111827',
-            border: '1px solid #1e293b',
+            background: UI_THEME.surface,
+            border: `1px solid ${UI_THEME.border}`,
             fontSize: 12,
-            color: '#cbd5e1',
+            color: UI_THEME.textMuted,
           }}
         >
           <span style={{ color: '#94a3b8', fontWeight: 600 }}>Variantes :</span>
