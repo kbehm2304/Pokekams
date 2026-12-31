@@ -1,12 +1,22 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" style="background:#0b1120;">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>PokéSim PvP</title>
     <meta name="theme-color" content="#0b1120" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <style>
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        min-height: 100dvh;
+        background-color: #0b1120;
+        overflow-x: hidden;
+      }
+    </style>
   </head>
   <body class="bg-[#0b1120] text-slate-100">
     <div id="root"></div>
